@@ -2,6 +2,13 @@ export const img = (p) => encodeURI(`/img/${p}`)
 
 export const YRITYS_URL = import.meta.env.DEV ? '/index.html' : '/yritys/'
 
+// Oma API (kansio api/): hallinnan kirjautuminen ja kalenteri
+export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+// Yhteydenottolomake käyttää Formspreeta. Oman API:n saa käyttöön asettamalla VITE_CONTACT_URL=<API>/api/contact
+const OMA_LOMAKE = import.meta.env.VITE_CONTACT_URL
+export const CONTACT_URL = OMA_LOMAKE || 'https://formspree.io/f/mgaevqqd'
+export const HEALTH_URL = OMA_LOMAKE ? `${API_URL}/health` : null
+
 export const autoPalvelut = [
   ['Määräaikaishuollot', 'auto/Maaraikaishuollot.avif', 'Öljynvaihdot, suodattimet ja nesteiden tarkistukset valmistajan ohjeiden mukaan. Huoltokirja päivitetään aina.'],
   ['Jarruhuollot', 'auto/Jarruhuollot.avif', 'Jarrulevyt, -palat ja jarrunesteen vaihto. Turvallisuus on etusijalla.'],

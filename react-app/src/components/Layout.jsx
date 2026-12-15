@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { img, YRITYS_URL } from '../data.js'
+import { API_URL, img, YRITYS_URL } from '../data.js'
 
 export default function Layout() {
   const [open, setOpen] = useState(false)
@@ -96,6 +96,7 @@ export default function Layout() {
           <div className="footer-bottom">
             &copy; 2026 J Taurén Oy. Kaikki oikeudet pidätetään.<br />
             <small style={{ opacity: 0.6 }}>Sivuston toteutus: Lauri Taurén</small>
+            {API_URL && <Link to="/hallinta" className="hallinta-linkki">Hallinta</Link>}
           </div>
         </div>
       </footer>

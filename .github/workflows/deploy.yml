@@ -15,7 +15,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  api-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: testi
+          POSTGRES_DB: jtauren_test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:testi@localhost:5432/jtauren_test
+      TEST_DATABASE_URL: postgresql://postgres:testi@localhost:5432/jtauren_test
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npx prisma migrate deploy
+      - run: npm test
+
   build:
+    needs: api-test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,19 +59,30 @@ jobs:
 
       - name: Build React app
         working-directory: react-app
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_CONTACT_URL: ${{ vars.CONTACT_URL }}
         run: |
           npm ci
+          npm run typecheck
           npm run build
           cp dist/index.html dist/404.html
 
       - name: Assemble site
+        env:
+          CONTACT_URL: ${{ vars.CONTACT_URL }}
         run: |
           mkdir -p _site/yritys
           # Vanha staattinen sivusto (yritysasiakkaat) osoitteeseen /yritys/
           rsync -a --exclude='.git' --exclude='.github' --exclude='.vscode' \
-            --exclude='react-app' --exclude='_site' --exclude='CNAME' ./ _site/yritys/
+            --exclude='react-app' --exclude='api' --exclude='palvelin' --exclude='_site' --exclude='CNAME' \
+            --exclude='CLAUDE.md' --exclude='render.yaml' ./ _site/yritys/
           # Vanhan sivuston juurilinkit osoittamaan /yritys/-polkuun
           sed -i 's|href="/"|href="/yritys/"|g; s|src="/palvelut/|src="/yritys/palvelut/|g' _site/yritys/*.html
+          # Lomake käyttää Formspreeta, ellei repon muuttujaa CONTACT_URL (<API>/api/contact) ole asetettu
+          if [ -n "$CONTACT_URL" ]; then
+            sed -i "s|https://formspree.io/f/mgaevqqd|${CONTACT_URL}|" _site/yritys/yhteystiedot.html
+          fi
           # React-sovellus juureen
           cp -r react-app/dist/. _site/
           cp CNAME _site/CNAME
@@ -59,3 +101,22 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Päivittää API:n Hetznerin palvelimelle. Pois päältä, kunnes repon muuttuja HETZNER_HOST on asetettu.
+  deploy-api:
+    if: github.ref == 'refs/heads/main' && vars.HETZNER_HOST != ''
+    needs: api-test
+    runs-on: ubuntu-latest
+    concurrency: hetzner
+    steps:
+      - name: Päivitä palvelin
+        env:
+          HOST: ${{ vars.HETZNER_HOST }}
+          KNOWN_HOSTS: ${{ vars.HETZNER_KNOWN_HOSTS }}
+          KEY: ${{ secrets.HETZNER_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          (umask 077; echo "$KEY" > ~/.ssh/julkaisu)
+          # Avaimella voi ajaa palvelimella vain skriptin palvelin/paivita.sh
+          ssh -i ~/.ssh/julkaisu -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "julkaisu@$HOST"

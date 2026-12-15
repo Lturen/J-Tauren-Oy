@@ -30,6 +30,20 @@ GitHub Actions: buildaa Reactin ja kokoaa sivuston: React juureen, vanha sivusto
 - Push `developer` tai `main`: build ajetaan.
 - Julkaisu Pagesiin **vain `main`-haarasta**.
 
+### 5. Palvelin – `palvelin/`
+Hetzner Cloud (käyttäjän valinta 15.12.2026, korvaa Renderin ja Neonin): Docker Compose = Caddy (HTTPS) + API + PostgreSQL osoitteessa `api.jtauren.com`. Sivusto pysyy GitHub Pagesissa, lomake Formspreessä, kirjautumiskoodit Zonerin SMTP:llä. Ohjeet: `palvelin/README.md`.
+
+### 4. Yhteydenottolomakkeen API – `api/`
+Express 5 + Prisma 7 (adapter-pg) + PostgreSQL. `POST /api/contact` tallentaa tauluun `Yhteydenotto` ja lähettää sähköpostin Resendin HTTP-rajapinnalla. Suunniteltu pilveen: API Render (`render.yaml`), tietokanta Neon, sivusto GitHub Pages. Ohjeet: `api/README.md`. Testit: `cd api && npm test`.
+- API on TypeScriptiä, ajetaan suoraan Node 24:llä ilman build-vaihetta (importit `.ts`-päätteellä).
+- **Hallinta** `/hallinta` (`react-app/src/hallinta/`, TSX, FullCalendar 6): kirjautuminen, huoltoajat ja muistiinpanot. Rajapinta `api/src/hallinta.ts`, istunnot ja salasanat `api/src/auth.ts`.
+- Roolit: SUPERADMIN (2 kpl, luodaan komennolla `npm run luo:superadmin`) lisää admineja; ADMIN käyttää vain kalenteria. Yhteydenottoja ei näytetä hallinnassa eivätkä asiakkaat varaa aikoja itse (käyttäjän päätös 15.12.2026).
+- Kirjautuminen on kaksivaiheinen kaikille: salasana + koodi sähköpostiin (SMTP/Zoner; Resend jäi koodiin vaihtoehdoksi). Paikallisesti koodi näkyy komennolla `podman logs jtauren-api`.
+- Tuotannossa API:n osoitteen on oltava `api.jtauren.com`, muuten kirjautumiseväste ei toimi.
+- Tällä koneella (Fedora) ei ole Nodea: ajetaan Podman-konteissa `jtauren-db`, `jtauren-api`, `jtauren-web` (käynnistys: `podman start jtauren-db jtauren-api jtauren-web`).
+- Lomakkeet käyttävät Formspreeta (käyttäjän valinta 15.12.2026). Oma lomake-API on tallessa, mutta pois käytöstä; sen saa päälle Actions-muuttujalla `CONTACT_URL` (React: `VITE_CONTACT_URL`). `API_URL` (React: `VITE_API_URL`) kytkee vain hallinnan.
+- Pilvipalveluiden tilejä ei ole vielä luotu eikä API:a julkaistu. Tietosuojaseloste puuttuu.
+
 ## Tila (8.11.2026)
 - Työ on `developer`-haarassa ja pushattu GitHubiin (viimeisin commit `8c2d844`). **`main` on koskematon, livesivusto ennallaan.** Käyttäjä ei halua yhdistää `main`iin ennen kuin on katsonut tuloksen.
 - Selaimessa ulkoasua ei ole varmistettu kuin käyttäjän omalla katselulla; GitHub Actions -ajoa ei ole vielä nähty onnistuvan GitHubissa.
@@ -47,3 +61,9 @@ GitHub Actions: buildaa Reactin ja kokoaa sivuston: React juureen, vanha sivusto
 - Juuressa seuraamatta isot alkuperäiskuvat (`Asentaja_vantaa.jpg`, `Hitsaustyöt_Vanta.jpg`, `Hitsaustyöt_Vantaa.jpg`); niitä ei commitoitu. Käytössä pakatut kopiot `react-app/public/img/`. `Hitsaustyöt_Vanta.jpg` (yhden a:n versio) on käyttämättä.
 - Yritysasiakkaan puolta ei ole uusittu Reactilla; mahdollinen seuraava vaihe.
 - Työskentele `developer`-haarassa; tarkista haara: `git branch --show-current`.
+
+## Jatko (tilanne 15.12.2026)
+- Hallinta, API ja `palvelin/` pushattu `developer`-haaraan. `main` koskematon.
+- Tehty: Hetznerin palvelin ja DNS `api.jtauren.com`. Seuraavaksi: Actions vihreä -> Pages Source = GitHub Actions -> merge `main`iin (kysy ensin) -> `palvelin/asenna.sh` palvelimella -> testiposti ja superadminit -> GitHub-muuttujat `HETZNER_*` ja `API_URL`.
+- Asennusskriptiä ja Zonerin SMTP:tä ei ole vielä testattu oikealla palvelimella.
+- Käyttäjä kirjoittaa tietosuojaselosteen itse: älä muokkaa sitä.

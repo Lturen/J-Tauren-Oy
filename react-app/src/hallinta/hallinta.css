@@ -1,0 +1,121 @@
+/* Hallintanäkymä. Kaikki rajattu .hallinta-luokan alle, jotta julkinen sivusto ei muutu. */
+.hallinta {
+  --h-tumma: #1b3a6b;
+  --h-sini: #2563b0;
+  --h-puna: #b42318;
+  --h-reuna: #cfd8e6;
+  --h-teksti: #1f2937;
+  min-height: 100vh;
+  background: #f4f6fa;
+  color: var(--h-teksti);
+  line-height: 1.45;
+}
+.hallinta :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.hallinta h1 { font-size: 1.4rem; color: var(--h-tumma); }
+.hallinta h2 { font-size: 1.15rem; color: var(--h-tumma); }
+.h-keskella { display: grid; place-items: center; padding: 24px; }
+
+/* Yläpalkki */
+.h-palkki { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; padding: 8px 20px; background: var(--h-tumma); color: #fff; }
+.h-palkki img { height: 44px; }
+.h-palkki nav { display: flex; gap: 4px; }
+.h-palkki button { background: none; border: 0; color: #fff; font: inherit; padding: 10px 14px; border-radius: 6px; cursor: pointer; }
+.h-palkki button:hover { background: rgb(255 255 255 / .12); }
+.h-palkki [aria-current] { background: rgb(255 255 255 / .2); font-weight: 600; }
+.h-kuka { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.h-kuka button { border: 1px solid rgb(255 255 255 / .5); }
+
+/* Lomakkeet */
+.hallinta form { max-width: none; }
+.hallinta label { display: grid; gap: 4px; margin: 0; font-size: .9rem; font-weight: 600; color: var(--h-teksti); }
+.hallinta label input, .hallinta label select, .hallinta label textarea {
+  width: 100%; min-width: 0; margin: 0; padding: 10px 12px; border: 1px solid #94a3b8; border-radius: 6px;
+  background: #fff; color: var(--h-teksti); font: inherit; font-weight: 400; font-size: 1rem;
+}
+.hallinta label .h-koodi { font-size: 1.5rem; letter-spacing: .3em; text-align: center; }
+.h-isot { text-transform: uppercase; }
+.hallinta .h-nappi {
+  width: auto; margin: 0; padding: 10px 18px; border: 1px solid var(--h-sini); border-radius: 6px; background: var(--h-sini); color: #fff;
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.hallinta .h-nappi:hover { background: var(--h-tumma); }
+.hallinta .h-nappi:disabled { opacity: .6; cursor: wait; }
+.hallinta .h-kevyt { background: #fff; color: var(--h-sini); }
+.hallinta .h-kevyt:hover { background: #e8eff9; }
+.hallinta .h-vaara { background: #fff; color: var(--h-puna); border-color: var(--h-puna); margin-right: auto; }
+.hallinta .h-vaara:hover { background: #fdecea; }
+.h-virhe, .h-onnistui { padding: 10px 12px; border-radius: 6px; }
+.h-virhe { background: #fdecea; color: #8a1c13; }
+.h-onnistui { background: #e6f4ea; color: #1b5e2e; }
+.h-laatikko { display: grid; gap: 16px; width: 100%; padding: 24px; background: #fff; border: 1px solid var(--h-reuna); border-radius: 10px; }
+
+.h-kirjautuminen { background: var(--h-tumma); }
+.h-kirjautuminen .h-laatikko { max-width: 380px; }
+.h-kirjautuminen img { height: 90px; margin: 0 auto; }
+.h-kirjautuminen h1, .h-kirjautuminen a { text-align: center; }
+.h-kirjautuminen a { color: var(--h-sini); }
+
+/* Kalenteri */
+.h-kalenteri { max-width: 1400px; margin: 0 auto; padding: 20px; display: grid; gap: 14px; }
+.h-kalenteri > * { min-width: 0; }
+.h-ylarivi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.h-selite { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; font-size: .88rem; }
+.h-selite li { display: flex; align-items: center; gap: 6px; }
+.h-selite i { width: 14px; height: 14px; border-radius: 3px; background: var(--v); border: 1px solid var(--v); }
+.h-tila-VARATTU { --v: #2563b0; }
+.h-tila-TYON_ALLA { --v: #a84300; }
+.h-tila-VALMIS { --v: #23713a; }
+.h-tila-PERUTTU { --v: #6b7280; }
+.h-muistiinpano { --v: #fde68a; }
+.hallinta .fc { --fc-border-color: var(--h-reuna); --fc-today-bg-color: #eaf2fd; --fc-button-bg-color: #fff; --fc-button-text-color: var(--h-tumma);
+  --fc-button-border-color: #94a3b8; --fc-button-hover-bg-color: #e8eff9; --fc-button-hover-border-color: #94a3b8;
+  --fc-button-active-bg-color: var(--h-tumma); --fc-button-active-border-color: var(--h-tumma); }
+.hallinta .fc .fc-view-harness { background: #fff; }
+.hallinta .fc .fc-toolbar-title { font-size: 1.3rem; color: var(--h-tumma); }
+.hallinta .fc .fc-toolbar-title::first-letter { text-transform: uppercase; }
+.hallinta .fc .fc-button-primary:not(:disabled).fc-button-active { color: #fff; }
+.hallinta .fc a { color: inherit; text-decoration: none; }
+.hallinta .fc-event { background: var(--v); border-color: var(--v); cursor: pointer; }
+.hallinta .fc-event .fc-event-main { color: #fff; }
+.hallinta .fc-event.h-muistiinpano .fc-event-main { color: #4a3500; }
+.hallinta .fc-event.h-tila-PERUTTU .fc-event-title { text-decoration: line-through; }
+.hallinta .fc-daygrid-event { padding: 1px 3px; }
+.hallinta .fc-list-event { background: none; }
+.hallinta .fc-list-event-dot { border-color: var(--v); }
+.hallinta .fc-daygrid-day, .hallinta .fc-timegrid-slot { cursor: pointer; }
+.hallinta .fc .fc-timegrid-slot { height: 2em; }
+
+/* Merkinnän lomake */
+.h-dialogi { margin: auto; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px; border: 0; border-radius: 12px; color: var(--h-teksti); }
+.h-dialogi::backdrop { background: rgb(15 23 42 / .55); }
+.h-dialogi form { display: grid; gap: 16px; padding: 0; background: none; box-shadow: none; }
+.h-dialogi-yla { display: flex; justify-content: space-between; align-items: center; }
+.h-sulje { width: 44px; height: 44px; border: 0; background: none; font-size: 1.8rem; line-height: 1; cursor: pointer; color: var(--h-teksti); }
+.h-valinta { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--h-sini); border-radius: 6px; overflow: hidden; }
+.h-valinta button { padding: 10px; border: 0; background: #fff; color: var(--h-sini); font: inherit; font-weight: 600; cursor: pointer; }
+.h-valinta [aria-pressed='true'] { background: var(--h-sini); color: #fff; }
+.h-kentat { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.h-levea { grid-column: 1 / -1; }
+.h-luoja { font-size: .88rem; color: #4b5563; }
+.h-toiminnot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
+/* Käyttäjät ja salasana */
+.h-sivu { max-width: 760px; margin: 0 auto; padding: 24px 20px; display: grid; gap: 20px; }
+.h-kayttajat { list-style: none; background: #fff; border: 1px solid var(--h-reuna); border-radius: 10px; }
+.h-kayttajat li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 18px; }
+.h-kayttajat li + li { border-top: 1px solid var(--h-reuna); }
+.h-kayttajat li > div:first-child { display: grid; flex: 1 1 200px; overflow-wrap: anywhere; }
+.h-pois strong { color: #6b7280; }
+.h-rooli { font-size: .9rem; }
+.h-rivinapit { display: flex; gap: 8px; }
+.hallinta .h-rivinapit .h-nappi { padding: 8px 12px; font-size: .9rem; }
+.h-vaihto { flex-basis: 100%; display: flex; align-items: end; gap: 10px; }
+.h-vaihto label { flex: 1; }
+
+@media (max-width: 700px) {
+  .h-palkki { padding: 8px 12px; }
+  .h-palkki nav { order: 3; width: 100%; }
+  .h-palkki nav button { flex: 1; padding: 10px 6px; }
+  .h-kalenteri { padding: 12px; }
+  .hallinta .fc .fc-toolbar { flex-direction: column; gap: 10px; }
+}

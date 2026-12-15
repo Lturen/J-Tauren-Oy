@@ -1,0 +1,121 @@
+import { useCallback, useRef, useState } from 'react'
+import FullCalendar from '@fullcalendar/react'
+import dayGridPlugin from '@fullcalendar/daygrid'
+import timeGridPlugin from '@fullcalendar/timegrid'
+import listPlugin from '@fullcalendar/list'
+import interactionPlugin from '@fullcalendar/interaction'
+import fiLocale from '@fullcalendar/core/locales/fi'
+import type { EventDropArg, EventInput, EventSourceFuncArg } from '@fullcalendar/core'
+import type { EventResizeDoneArg } from '@fullcalendar/interaction'
+import { api, virheteksti, type Huoltoaika, type Muistiinpano } from './api.ts'
+import { TILAT, paivaKentta, tallennaHuolto } from './apu.ts'
+import Merkinta, { type Muokattava } from './Merkinta.tsx'
+
+type Vastaus = { huoltoajat: Huoltoaika[]; muistiinpanot: Muistiinpano[] }
+
+const kapea = () => window.matchMedia('(max-width: 700px)').matches
+
+export default function Kalenteri() {
+  const ref = useRef<FullCalendar>(null)
+  const [muokattava, setMuokattava] = useState<Muokattava | null>(null)
+  const [virhe, setVirhe] = useState('')
+
+  const hae = useCallback(async ({ start, end }: EventSourceFuncArg): Promise<EventInput[]> => {
+    const vali = new URLSearchParams({ alku: start.toISOString(), loppu: end.toISOString() })
+    const { huoltoajat, muistiinpanot } = await api<Vastaus>('GET', `/kalenteri?${vali}`)
+    setVirhe('')
+    return [
+      ...muistiinpanot.map((m) => ({
+        id: `m-${m.id}`, title: m.otsikko, start: m.paiva, allDay: true, durationEditable: false,
+        classNames: ['h-muistiinpano'], extendedProps: { muistiinpano: m },
+      })),
+      ...huoltoajat.map((h) => ({
+        id: `h-${h.id}`, title: [h.rekisterinumero, h.asiakas, h.tyo].filter(Boolean).join(' · '), start: h.alku, end: h.loppu,
+        classNames: ['h-huolto', `h-tila-${h.tila}`], extendedProps: { huolto: h },
+      })),
+    ]
+  }, [])
+
+  const paivita = () => ref.current?.getApi().refetchEvents()
+
+  const siirretty = async ({ event, revert }: EventDropArg | EventResizeDoneArg) => {
+    const { huolto, muistiinpano } = event.extendedProps as { huolto?: Huoltoaika; muistiinpano?: Muistiinpano }
+    try {
+      if (huolto) {
+        // Kellonajallista huoltoa ei voi raahata koko päivän riville
+        if (event.allDay || !event.start || !event.end) return revert()
+        const { id, luoja: _, ...data } = huolto
+        if (!(await tallennaHuolto({ ...data, alku: event.start.toISOString(), loppu: event.end.toISOString() }, id))) return revert()
+      } else if (muistiinpano) {
+        if (!event.allDay) return revert()
+        await api('PUT', `/muistiinpanot/${muistiinpano.id}`, { ...muistiinpano, paiva: event.startStr })
+      }
+      paivita()
+    } catch (err) {
+      revert()
+      setVirhe(virheteksti(err))
+    }
+  }
+
+  // Kuukausinäkymässä napautus ehdottaa aamun ensimmäistä aikaa
+  const uusi = (alku: Date, loppu?: Date) => setMuokattava({ tyyppi: 'uusi', alku, loppu: loppu ?? new Date(alku.getTime() + 60 * 60 * 1000) })
+  const klo8 = (pvm: Date) => { const d = new Date(pvm); d.setHours(8, 0, 0, 0); return d }
+
+  return (
+    <section className="h-kalenteri">
+      <div className="h-ylarivi">
+        <ul className="h-selite" aria-label="Värien selitykset">
+          {Object.entries(TILAT).map(([tila, nimi]) => <li key={tila}><i className={`h-tila-${tila}`} />{nimi}</li>)}
+          <li><i className="h-muistiinpano" />Muistiinpano</li>
+        </ul>
+        <button type="button" className="h-nappi" onClick={() => uusi(klo8(new Date()))}>+ Lisää merkintä</button>
+      </div>
+      {virhe && <p className="h-virhe" role="alert">{virhe}</p>}
+      <FullCalendar
+        ref={ref}
+        plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
+        locale={fiLocale}
+        initialView={kapea() ? 'timeGridDay' : 'dayGridMonth'}
+        headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' }}
+        buttonText={{ list: 'Lista' }}
+        height="auto"
+        nowIndicator
+        navLinks
+        dayMaxEvents={4}
+        slotMinTime="06:00:00"
+        slotMaxTime="22:00:00"
+        allDayText="Muistiot"
+        eventTimeFormat={{ hour: 'numeric', minute: '2-digit' }}
+        eventDisplay="block"
+        selectable
+        editable
+        longPressDelay={300}
+        events={hae}
+        eventSourceFailure={(err) => setVirhe(virheteksti(err))}
+        dateClick={(i) => uusi(i.allDay ? klo8(i.date) : i.date)}
+        select={(i) => {
+          // Yhden ruudun valinta tulee jo dateClickinä
+          if (!i.allDay && i.end.getTime() - i.start.getTime() > 30 * 60 * 1000) uusi(i.start, i.end)
+        }}
+        eventClick={({ event }) => {
+          const { huolto, muistiinpano } = event.extendedProps as { huolto?: Huoltoaika; muistiinpano?: Muistiinpano }
+          if (huolto) setMuokattava({ tyyppi: 'huolto', huolto })
+          else if (muistiinpano) setMuokattava({ tyyppi: 'muistiinpano', muistiinpano })
+        }}
+        eventDrop={siirretty}
+        eventResize={siirretty}
+      />
+      {muokattava && (
+        <Merkinta
+          kohde={muokattava}
+          onSulje={() => setMuokattava(null)}
+          onValmis={(pvm) => {
+            setMuokattava(null)
+            if (pvm && muokattava.tyyppi === 'uusi') ref.current?.getApi().gotoDate(paivaKentta(pvm))
+            paivita()
+          }}
+        />
+      )}
+    </section>
+  )
+}

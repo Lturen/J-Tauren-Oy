@@ -1,0 +1,29 @@
+# Render Blueprint: julkaisee kansion api/ pilveen. Salaisuudet syötetään Renderin hallintapaneelissa.
+# Hallinnan kirjautuminen vaatii Custom Domainin api.jtauren.com (ks. api/README.md).
+services:
+  - type: web
+    name: jtauren-api
+    runtime: node
+    region: frankfurt
+    plan: free
+    rootDir: api
+    buildCommand: npm ci --include=dev && npx prisma generate && npx prisma migrate deploy
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: J Taurén Oy <lomake@jtauren.com>
+      - key: MAIL_TO
+        value: janne@jtauren.com
+      - key: ALLOWED_ORIGINS
+        value: https://jtauren.com,https://www.jtauren.com

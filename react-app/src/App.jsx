@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Valinta from './pages/Valinta.jsx'
 import Layout from './components/Layout.jsx'
@@ -9,6 +9,9 @@ import Tiepalvelu from './pages/Tiepalvelu.jsx'
 import Yhteystiedot from './pages/Yhteystiedot.jsx'
 import Aukioloajat from './pages/Aukioloajat.jsx'
 import Viikonloppupaivystys from './pages/Viikonloppupaivystys.jsx'
+
+// Ladataan vasta tarvittaessa, jotta kalenteri ei hidasta julkista sivustoa
+const Hallinta = lazy(() => import('./hallinta/Hallinta.tsx'))
 
 // Ohjaa vanhat osoitteet (esim. QR-koodit, hakutulokset) uuteen paikkaan
 function Redirect({ to }) {
@@ -35,6 +38,7 @@ export default function App() {
         <Route path="aukioloajat" element={<Aukioloajat />} />
         <Route path="viikonloppupaivystys" element={<Viikonloppupaivystys />} />
       </Route>
+      <Route path="/hallinta" element={<Suspense fallback={null}><Hallinta /></Suspense>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

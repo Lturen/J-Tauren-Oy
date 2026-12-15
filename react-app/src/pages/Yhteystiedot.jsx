@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PageHero } from '../components/Parts.jsx'
+import { CONTACT_URL, HEALTH_URL } from '../data.js'
 
 const palvelut = [
   ['maaraikaishuolto', 'Määräaikaishuolto'],
@@ -21,21 +22,32 @@ const MAP =
 export default function Yhteystiedot() {
   const [status, setStatus] = useState(null)
 
+  // Ilmainen pilvipalvelin voi olla unessa: herätetään se jo sivun avautuessa
+  useEffect(() => {
+    if (HEALTH_URL) fetch(HEALTH_URL).catch(() => {})
+  }, [])
+
   const submit = async (e) => {
     e.preventDefault()
     const form = e.currentTarget
-    setStatus({ text: 'Lähetetään...', ok: true })
+    const data = new FormData(form)
+    setStatus({ text: 'Lähetetään...', ok: true, busy: true })
     try {
-      const res = await fetch('https://formspree.io/f/mgaevqqd', {
+      const res = await fetch(CONTACT_URL, {
         method: 'POST',
-        body: new FormData(form),
+        body: data,
         headers: { Accept: 'application/json' },
       })
-      if (!res.ok) throw new Error()
+      if (!res.ok) {
+        const body = await res.json().catch(() => null)
+        throw new Error(typeof body?.error === 'string' ? body.error : '')
+      }
       form.reset()
       setStatus({ text: 'Kiitos! Viesti lähetetty, palaamme asiaan pian.', ok: true })
-    } catch {
-      setStatus({ text: 'Lähetys epäonnistui. Soita numeroon 040 140 0847.', ok: false })
+    } catch (err) {
+      // TypeError = verkkovirhe, jonka selaimen oma viesti ei auta käyttäjää
+      const message = !(err instanceof TypeError) && err.message
+      setStatus({ text: message || 'Lähetys epäonnistui. Soita numeroon 040 140 0847.', ok: false })
     }
   }
 
@@ -74,6 +86,7 @@ export default function Yhteystiedot() {
               <h3>Lähetä viesti</h3>
               <form onSubmit={submit}>
                 <input type="hidden" name="_subject" value="Yhteydenotto (yksityisasiakas) – jtauren.com" />
+                <input type="hidden" name="asiakastyyppi" value="yksityinen" />
                 <input type="text" name="_gotcha" tabIndex={-1} autoComplete="off" style={{ display: 'none' }} />
                 <input type="text" name="nimi" placeholder="Nimesi *" required />
                 <input type="tel" name="puhelin" placeholder="Puhelinnumero" minLength={5} />
@@ -87,9 +100,9 @@ export default function Yhteystiedot() {
                 <textarea name="viesti" placeholder="Kerro lisää: miten voimme auttaa? *" required />
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.9rem', color: '#555', cursor: 'pointer' }}>
                   <input type="checkbox" name="gdpr" required style={{ marginTop: 3, width: 16, height: 16, flexShrink: 0, accentColor: 'var(--blue-mid)' }} />
-                  <span>Hyväksyn, että antamiani yhteystietoja käytetään yhteydenottoon. Tietoja ei luovuteta kolmansille osapuolille.</span>
+                  <span>Hyväksyn, että antamani tiedot tallennetaan ja niitä käytetään yhteydenottoon. Tietoja ei myydä eikä luovuteta markkinointiin.</span>
                 </label>
-                <button type="submit" className="btn">Lähetä viesti</button>
+                <button type="submit" className="btn" disabled={status?.busy}>Lähetä viesti</button>
               </form>
               {status && <div style={{ marginTop: 14, fontWeight: 600, color: status.ok ? '#1e7e34' : '#c0392b' }}>{status.text}</div>}
             </div>

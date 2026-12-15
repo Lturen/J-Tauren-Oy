@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { img, YRITYS_URL } from '../data.js'
+import { API_URL, img, YRITYS_URL } from '../data.js'
 
 export default function Valinta() {
   return (
@@ -21,6 +21,7 @@ export default function Valinta() {
           </a>
         </div>
       </div>
+      {API_URL && <Link to="/hallinta" className="hallinta-linkki">Hallinta</Link>}
     </div>
   )
 }

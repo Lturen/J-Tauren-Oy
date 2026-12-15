@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SahkopostiTila {
+  ODOTTAA
+  LAHETETTY
+  EPAONNISTUI
+}
+
+model Yhteydenotto {
+  id              String         @id @default(cuid())
+  luotu           DateTime       @default(now())
+  asiakastyyppi   String
+  nimi            String
+  email           String
+  puhelin         String?
+  palvelu         String?
+  ajoneuvo        String?
+  rekisterinumero String?
+  viesti          String
+  suostumusAika   DateTime
+  ipOsoite        String?
+  sahkopostiTila  SahkopostiTila @default(ODOTTAA)
+
+  @@index([luotu])
+}
+
+enum Rooli {
+  SUPERADMIN
+  ADMIN
+}
+
+model Kayttaja {
+  id            String         @id @default(cuid())
+  luotu         DateTime       @default(now())
+  email         String         @unique
+  nimi          String
+  salasanaHash  String
+  rooli         Rooli          @default(ADMIN)
+  aktiivinen    Boolean        @default(true)
+  istunnot      Istunto[]
+  koodit        Kirjautumiskoodi[]
+  huoltoajat    Huoltoaika[]
+  muistiinpanot Muistiinpano[]
+}
+
+model Istunto {
+  // Selaimen evästeen SHA-256-tiiviste: kannan sisällöllä ei voi kirjautua
+  id         String   @id
+  luotu      DateTime @default(now())
+  vanhenee   DateTime
+  kayttajaId String
+  kayttaja   Kayttaja @relation(fields: [kayttajaId], references: [id], onDelete: Cascade)
+
+  @@index([kayttajaId])
+}
+
+enum HuoltoTila {
+  VARATTU
+  TYON_ALLA
+  VALMIS
+  PERUTTU
+}
+
+model Huoltoaika {
+  id              String     @id @default(cuid())
+  luotu           DateTime   @default(now())
+  muokattu        DateTime   @updatedAt
+  alku            DateTime
+  loppu           DateTime
+  asiakas         String
+  puhelin         String?
+  ajoneuvo        String?
+  rekisterinumero String?
+  tyo             String
+  lisatiedot      String?
+  tila            HuoltoTila @default(VARATTU)
+  luojaId         String
+  luoja           Kayttaja   @relation(fields: [luojaId], references: [id])
+
+  @@index([alku])
+}
+
+model Muistiinpano {
+  id       String   @id @default(cuid())
+  luotu    DateTime @default(now())
+  muokattu DateTime @updatedAt
+  paiva    DateTime @db.Date
+  otsikko  String
+  teksti   String?
+  luojaId  String
+  luoja    Kayttaja @relation(fields: [luojaId], references: [id])
+
+  @@index([paiva])
+}
+
+// Sähköpostiin lähetetty kertakäyttöinen kirjautumiskoodi. Rivi säilyy vuorokauden lähetysrajan laskemista varten.
+model Kirjautumiskoodi {
+  id         String   @id
+  luotu      DateTime @default(now())
+  vanhenee   DateTime
+  koodiHash  String
+  yritykset  Int      @default(0)
+  kayttajaId String
+  kayttaja   Kayttaja @relation(fields: [kayttajaId], references: [id], onDelete: Cascade)
+
+  @@index([kayttajaId, luotu])
+}

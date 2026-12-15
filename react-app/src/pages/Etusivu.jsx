@@ -23,9 +23,9 @@ export default function Etusivu() {
             <Link to="/yksityinen/ajoneuvohuolto" className="btn" style={{ marginTop: 8 }}>Tutustu palveluihin</Link>
           </div>
           <img
-            src={img('asentaja-vantaa.jpg')}
-            alt="Asentaja huoltaa Ford Transitia Vantaalla"
-            style={{ ...shot, maxHeight: 560, objectFit: 'cover', objectPosition: 'center 55%' }}
+            src={img('logo.png')}
+            alt="J Taurén Oy logo"
+            style={{ width: '100%', maxWidth: 340, margin: '0 auto', display: 'block', boxShadow: 'none' }}
           />
         </div>
       </section>
