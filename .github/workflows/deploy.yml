@@ -11,7 +11,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # Haarakohtainen, jotta samanaikainen push developeriin ja mainiin ei peru julkaisua
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -63,7 +63,7 @@ Express 5 + Prisma 7 (adapter-pg) + PostgreSQL. `POST /api/contact` tallentaa ta
 - Työskentele `developer`-haarassa; tarkista haara: `git branch --show-current`.
 
 ## Jatko (tilanne 15.12.2026)
-- Hallinta, API ja `palvelin/` pushattu `developer`-haaraan. `main` koskematon.
-- Tehty: Hetznerin palvelin ja DNS `api.jtauren.com`. Seuraavaksi: Actions vihreä -> Pages Source = GitHub Actions -> merge `main`iin (kysy ensin) -> `palvelin/asenna.sh` palvelimella -> testiposti ja superadminit -> GitHub-muuttujat `HETZNER_*` ja `API_URL`.
-- Asennusskriptiä ja Zonerin SMTP:tä ei ole vielä testattu oikealla palvelimella.
+- **Julkaistu:** jtauren.com (Pages, `main`), API `api.jtauren.com` (Hetzner, Ubuntu, `/opt/jtauren`), kirjautumiskoodit Resendillä (testiviesti tuli perille).
+- Julkaisu: push `main`iin päivittää sekä sivuston että palvelimen. Claude ei voi pushata tältä koneelta; käyttäjä ajaa VS Codessa `git push origin developer developer:main`.
+- Avoinna: toinen superadmin, tietosuojaseloste ennen oikeita asiakastietoja, Zonerin vahvistus janne@jtauren.com-postin ja DNS:n jatkumisesta (webhotelli irtisanottu), varmuuskopion tarkistus palvelimella.
 - Käyttäjä kirjoittaa tietosuojaselosteen itse: älä muokkaa sitä.
