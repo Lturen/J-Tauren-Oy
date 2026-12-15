@@ -26,7 +26,8 @@ services:
       SMTP_PORT: ${SMTP_PORT}
       SMTP_USER: ${SMTP_USER}
       SMTP_PASS: ${SMTP_PASS}
-      MAIL_FROM: J Taurén Oy <${SMTP_USER}>
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: J Taurén Oy <${LAHETTAJA:-hallinta@jtauren.com}>
       MAIL_TO: janne@jtauren.com
     depends_on:
       db:

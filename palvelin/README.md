@@ -6,7 +6,7 @@ Docker Compose ajaa kolme konttia: Caddy (HTTPS), API ja PostgreSQL. Sivusto its
 1. Hetzner: palvelin Helsinkiin, Ubuntu LTS, vähintään 1 Gt muistia (kontit käyttävät n. 200 Mt, skripti lisää swapin), oma SSH-avain, Backups päälle.
 2. Hetznerin palomuuri: sisään vain TCP 22, 80 ja 443.
 3. Zoner, DNS: A-tietue `api` -> palvelimen IP. Muihin tietueisiin ei kosketa.
-4. Zoner, sähköposti: oma postilaatikko kirjautumiskoodeille sekä SMTP-palvelimen nimi ja portti (587).
+4. Resend: domain `jtauren.com` vahvistettu (DNS Zonerilla) ja API-avain oikeudella Sending access.
 5. Koodi on GitHubin `main`-haarassa.
 
 ## Asennus
@@ -28,8 +28,9 @@ ja aja Actions -> Build and deploy -> Run workflow (`main`).
 
 ## Sähköposti myöhemmin
 Asennuksessa SMTP-palvelimen voi jättää tyhjäksi. Silloin kirjautumiskoodi näkyy vain palvelimen lokissa:
-`docker compose logs --tail 20 api`. Kun Zonerin tiedot ovat valmiina, lisää ne tiedostoon `.env`
-(`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS='...'`), aja `docker compose up -d` ja sitten `testaa:posti`.
+`docker compose logs --tail 20 api`. Käytössä on Resend: lisää tiedostoon `.env` rivi
+`RESEND_API_KEY=re_...`, aja `docker compose up -d` ja sitten `testaa:posti`. `SMTP_HOST` jätetään tyhjäksi.
+(Vaihtoehto: oma postilaatikko kentillä `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS='...'` ja `LAHETTAJA`.)
 
 ## Ylläpito
 | Asia | Komento kansiossa `/opt/jtauren/palvelin` |

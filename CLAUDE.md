@@ -31,14 +31,14 @@ GitHub Actions: buildaa Reactin ja kokoaa sivuston: React juureen, vanha sivusto
 - Julkaisu Pagesiin **vain `main`-haarasta**.
 
 ### 5. Palvelin – `palvelin/`
-Hetzner Cloud (käyttäjän valinta 15.12.2026, korvaa Renderin ja Neonin): Docker Compose = Caddy (HTTPS) + API + PostgreSQL osoitteessa `api.jtauren.com`. Sivusto pysyy GitHub Pagesissa, lomake Formspreessä, kirjautumiskoodit Zonerin SMTP:llä. Ohjeet: `palvelin/README.md`.
+Hetzner Cloud (käyttäjän valinta 15.12.2026, korvaa Renderin ja Neonin): Docker Compose = Caddy (HTTPS) + API + PostgreSQL osoitteessa `api.jtauren.com`. Sivusto pysyy GitHub Pagesissa, lomake Formspreessä, kirjautumiskoodit Resendillä. Ohjeet: `palvelin/README.md`.
 
 ### 4. Yhteydenottolomakkeen API – `api/`
 Express 5 + Prisma 7 (adapter-pg) + PostgreSQL. `POST /api/contact` tallentaa tauluun `Yhteydenotto` ja lähettää sähköpostin Resendin HTTP-rajapinnalla. Suunniteltu pilveen: API Render (`render.yaml`), tietokanta Neon, sivusto GitHub Pages. Ohjeet: `api/README.md`. Testit: `cd api && npm test`.
 - API on TypeScriptiä, ajetaan suoraan Node 24:llä ilman build-vaihetta (importit `.ts`-päätteellä).
 - **Hallinta** `/hallinta` (`react-app/src/hallinta/`, TSX, FullCalendar 6): kirjautuminen, huoltoajat ja muistiinpanot. Rajapinta `api/src/hallinta.ts`, istunnot ja salasanat `api/src/auth.ts`.
 - Roolit: SUPERADMIN (2 kpl, luodaan komennolla `npm run luo:superadmin`) lisää admineja; ADMIN käyttää vain kalenteria. Yhteydenottoja ei näytetä hallinnassa eivätkä asiakkaat varaa aikoja itse (käyttäjän päätös 15.12.2026).
-- Kirjautuminen on kaksivaiheinen kaikille: salasana + koodi sähköpostiin (SMTP/Zoner; Resend jäi koodiin vaihtoehdoksi). Paikallisesti koodi näkyy komennolla `podman logs jtauren-api`.
+- Kirjautuminen on kaksivaiheinen kaikille: salasana + koodi sähköpostiin (Resend, käyttäjän valinta 15.12.2026, koska Zonerin webhotelli on irtisanottu; SMTP jäi vaihtoehdoksi). Paikallisesti koodi näkyy komennolla `podman logs jtauren-api`.
 - Tuotannossa API:n osoitteen on oltava `api.jtauren.com`, muuten kirjautumiseväste ei toimi.
 - Tällä koneella (Fedora) ei ole Nodea: ajetaan Podman-konteissa `jtauren-db`, `jtauren-api`, `jtauren-web` (käynnistys: `podman start jtauren-db jtauren-api jtauren-web`).
 - Lomakkeet käyttävät Formspreeta (käyttäjän valinta 15.12.2026). Oma lomake-API on tallessa, mutta pois käytöstä; sen saa päälle Actions-muuttujalla `CONTACT_URL` (React: `VITE_CONTACT_URL`). `API_URL` (React: `VITE_API_URL`) kytkee vain hallinnan.
