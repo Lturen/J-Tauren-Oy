@@ -6,6 +6,16 @@ REPO=${REPO:-https://github.com/Lturen/J-Tauren-Oy.git}
 HAARA=${HAARA:-main}
 POLKU=/opt/jtauren
 
+# Pienellä palvelimella konttien rakentaminen voi hetkellisesti viedä kaiken muistin
+if [ "$(free -m | awk '/^Mem:/{print $2}')" -lt 3000 ] && [ -z "$(swapon --show --noheadings)" ]; then
+  echo '== Varamuisti 2 Gt'
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile >/dev/null
+  swapon /swapfile
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 echo '== Paketit ja automaattiset tietoturvapäivitykset'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q

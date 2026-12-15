@@ -3,7 +3,7 @@
 Docker Compose ajaa kolme konttia: Caddy (HTTPS), API ja PostgreSQL. Sivusto itse on GitHub Pagesissa.
 
 ## Ennen asennusta
-1. Hetzner: palvelin Helsinkiin, Ubuntu LTS, vähintään 4 Gt muistia, oma SSH-avain, Backups päälle.
+1. Hetzner: palvelin Helsinkiin, Ubuntu LTS, vähintään 1 Gt muistia (kontit käyttävät n. 200 Mt, skripti lisää swapin), oma SSH-avain, Backups päälle.
 2. Hetznerin palomuuri: sisään vain TCP 22, 80 ja 443.
 3. Zoner, DNS: A-tietue `api` -> palvelimen IP. Muihin tietueisiin ei kosketa.
 4. Zoner, sähköposti: oma postilaatikko kirjautumiskoodeille sekä SMTP-palvelimen nimi ja portti (587).
