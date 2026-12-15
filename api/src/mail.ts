@@ -1,4 +1,5 @@
-// Lähetystapa: SMTP (Zoner), jos se on määritetty, muuten Resendin HTTP-rajapinta. Kehityksessä viesti tulostetaan konsoliin.
+// Lähetystapa: SMTP (Zoner), jos se on määritetty, muuten Resendin HTTP-rajapinta.
+// Jos kumpaakaan ei ole, viesti tulostetaan lokiin. Tuotannossa näin käy vain kirjautumiskoodeille.
 import { createTransport } from 'nodemailer'
 
 import { KOODI_MIN } from './auth.ts'
@@ -8,7 +9,7 @@ export type Mailer = { send(contact: Contact): Promise<void> }
 export type CodeMailer = { sendCode(email: string, koodi: string): Promise<void> }
 type Mail = { to: string[]; subject: string; text: string; replyTo?: string }
 type Smtp = { host: string; port: number; user: string; pass: string }
-type MailConfig = { smtp?: Smtp; resendApiKey?: string; mailFrom: string; mailTo: string }
+type MailConfig = { production?: boolean; smtp?: Smtp; resendApiKey?: string; mailFrom: string; mailTo: string }
 
 export function buildEmail(c: Contact) {
   const rows = [
@@ -27,7 +28,7 @@ export function buildEmail(c: Contact) {
   }
 }
 
-export function createMailer({ smtp, resendApiKey, mailFrom, mailTo }: MailConfig): Mailer & CodeMailer {
+export function createMailer({ production, smtp, resendApiKey, mailFrom, mailTo }: MailConfig): Mailer & CodeMailer {
   const transport = smtp && createTransport({
     host: smtp.host,
     port: smtp.port,
@@ -42,7 +43,6 @@ export function createMailer({ smtp, resendApiKey, mailFrom, mailTo }: MailConfi
   async function deliver(mail: Mail) {
     if (transport) return void (await transport.sendMail({ from: mailFrom, ...mail }))
 
-    // Paikallinen kehitys ilman API-avainta: tulostetaan viesti konsoliin
     if (!resendApiKey) {
       console.log(`--- Sähköposti (ei lähetetä) ---\nVastaanottaja: ${mail.to.join(', ')}\n${mail.subject}\n${mail.text}`)
       return
@@ -58,7 +58,11 @@ export function createMailer({ smtp, resendApiKey, mailFrom, mailTo }: MailConfi
   }
 
   return {
-    send: (contact) => deliver({ ...buildEmail(contact), to: mailTo.split(',').map((a) => a.trim()) }),
+    async send(contact) {
+      // Asiakkaan viesti ei saa kadota lokiin niin, että lähetys näyttää onnistuneen
+      if (production && !smtp && !resendApiKey) throw new Error('Sähköpostin asetukset puuttuvat')
+      await deliver({ ...buildEmail(contact), to: mailTo.split(',').map((a) => a.trim()) })
+    },
     sendCode: (email, koodi) =>
       deliver({
         to: [email],

@@ -26,6 +26,11 @@ docker compose exec api npm run luo:superadmin -- "Etunimi Sukunimi" oma@osoite.
 Tarkista `https://api.jtauren.com/health`. Lisää sitten GitHubiin muuttuja `API_URL` = `https://api.jtauren.com`
 ja aja Actions -> Build and deploy -> Run workflow (`main`).
 
+## Sähköposti myöhemmin
+Asennuksessa SMTP-palvelimen voi jättää tyhjäksi. Silloin kirjautumiskoodi näkyy vain palvelimen lokissa:
+`docker compose logs --tail 20 api`. Kun Zonerin tiedot ovat valmiina, lisää ne tiedostoon `.env`
+(`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS='...'`), aja `docker compose up -d` ja sitten `testaa:posti`.
+
 ## Ylläpito
 | Asia | Komento kansiossa `/opt/jtauren/palvelin` |
 |---|---|

@@ -5,7 +5,6 @@ export function loadConfig(env = process.env) {
   const required = ['DATABASE_URL', ...(production ? ['MAIL_FROM', 'MAIL_TO'] : [])]
   // Sähköposti lähtee SMTP:llä (Zoner), jos SMTP_HOST on annettu, muuten Resendillä
   if (env.SMTP_HOST) required.push('SMTP_USER', 'SMTP_PASS')
-  else if (production) required.push('RESEND_API_KEY')
   const missing = required.filter((name) => !env[name])
   if (missing.length) throw new Error(`Puuttuvat ympäristömuuttujat: ${missing.join(', ')}`)
 

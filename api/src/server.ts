@@ -9,6 +9,10 @@ const prisma = createPrisma(config.databaseUrl)
 
 const mailer = createMailer(config)
 
+if (config.production && !config.smtp && !config.resendApiKey) {
+  console.warn('Sähköpostin asetukset puuttuvat: kirjautumiskoodit tulostetaan tähän lokiin.')
+}
+
 const app = createApp({
   repository: createRepository(prisma),
   mailer,

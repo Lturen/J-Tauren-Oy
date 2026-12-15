@@ -30,10 +30,13 @@ install -d -o julkaisu -g julkaisu "$POLKU"
 ASETUKSET="$POLKU/palvelin/.env"
 if [ ! -f "$ASETUKSET" ]; then
   echo '== Sähköpostin asetukset (Zoner)'
-  read -rp 'SMTP-palvelin: ' SMTP_HOST
-  read -rp 'Portti [587]: ' SMTP_PORT
-  read -rp 'Postilaatikon osoite: ' SMTP_USER
-  read -rsp 'Postilaatikon salasana (ei näy): ' SMTP_PASS; echo
+  SMTP_PORT='' SMTP_USER='' SMTP_PASS=''
+  read -rp 'SMTP-palvelin (tyhjä = lisätään myöhemmin): ' SMTP_HOST
+  if [ -n "$SMTP_HOST" ]; then
+    read -rp 'Portti [587]: ' SMTP_PORT
+    read -rp 'Postilaatikon osoite: ' SMTP_USER
+    read -rsp 'Postilaatikon salasana (ei näy): ' SMTP_PASS; echo
+  fi
   SMTP_PASS=${SMTP_PASS//\'/\\\'}
   (
     umask 077
