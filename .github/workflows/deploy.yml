@@ -89,7 +89,7 @@ jobs:
           # Jokaiselle React-osoitteelle oma tiedosto, jotta Pages vastaa 200 eikä 404 (hakukoneet)
           mkdir -p _site/yksityinen
           cp react-app/dist/index.html _site/yksityinen/index.html
-          for sivu in hallinta ajoneuvohuolto veneidenhuolto tiepalvelu yhteystiedot aukioloajat \
+          for sivu in hallinta tietosuoja ajoneuvohuolto veneidenhuolto tiepalvelu yhteystiedot aukioloajat \
             yksityinen/ajoneuvohuolto yksityinen/veneidenhuolto yksityinen/tiepalvelu \
             yksityinen/yhteystiedot yksityinen/aukioloajat yksityinen/viikonloppupaivystys; do
             cp react-app/dist/index.html "_site/$sivu.html"

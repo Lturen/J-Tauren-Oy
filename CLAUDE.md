@@ -65,5 +65,5 @@ Express 5 + Prisma 7 (adapter-pg) + PostgreSQL. `POST /api/contact` tallentaa ta
 ## Jatko (tilanne 15.12.2026)
 - **Julkaistu:** jtauren.com (Pages, `main`), API `api.jtauren.com` (Hetzner, Ubuntu, `/opt/jtauren`), kirjautumiskoodit Resendillä (testiviesti tuli perille).
 - Julkaisu: push `main`iin päivittää sekä sivuston että palvelimen. Claude ei voi pushata tältä koneelta; käyttäjä ajaa VS Codessa `git push origin developer developer:main`.
-- Avoinna: toinen superadmin, tietosuojaseloste ennen oikeita asiakastietoja, Zonerin vahvistus janne@jtauren.com-postin ja DNS:n jatkumisesta (webhotelli irtisanottu), varmuuskopion tarkistus palvelimella.
-- Käyttäjä kirjoittaa tietosuojaselosteen itse: älä muokkaa sitä.
+- Avoinna: toinen superadmin, Zonerin vahvistus janne@jtauren.com-postin ja DNS:n jatkumisesta (webhotelli irtisanottu), varmuuskopion tarkistus palvelimella.
+- Tietosuojaseloste: `react-app/src/pages/Tietosuoja.jsx` (`/tietosuoja`), Clauden kirjoittama käyttäjän pyynnöstä. Säilytysajat (yhteydenotot 2 v, kalenteri 3 v) ovat ehdotuksia eikä poisto ole automaattinen; Formspreen siirtoperuste EU:n ulkopuolelle on varmistamatta.

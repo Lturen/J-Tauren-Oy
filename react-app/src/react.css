@@ -48,3 +48,15 @@
 /* Henkilökunnan kirjautumislinkki (näkyy vain, kun API on käytössä) */
 .hallinta-linkki { display: block; width: fit-content; margin: 8px auto; padding: 8px 18px; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; background: var(--blue-dark); color: #fff; font-size: .9rem; text-decoration: none; }
 .hallinta-linkki:hover { background: #fff; color: var(--blue-dark); }
+
+/* Tietosuojaseloste */
+.tietosuoja { max-width: 760px; margin: 0 auto; padding: 32px 24px 64px; color: #1f2937; overflow-wrap: break-word; }
+.tietosuoja h1 { font-size: 2rem; line-height: 1.2; margin: 16px 0 4px; color: #1b3a6b; }
+.tietosuoja h2 { font-size: 1.3rem; margin: 32px 0 8px; color: #1b3a6b; }
+.tietosuoja h3 { font-size: 1.05rem; margin: 18px 0 4px; }
+.tietosuoja p, .tietosuoja li { margin-bottom: 10px; }
+.tietosuoja ul { padding-left: 22px; }
+.tietosuoja a { color: #1d4ed8; }
+.tietosuoja .paivitetty { color: #4b5563; font-size: .9rem; }
+.valinta-linkit { text-align: center; padding: 8px; }
+.valinta-linkit a { display: inline-block; padding: 4px 12px; border-radius: 6px; background: #1b3a6b; color: #fff; font-size: .9rem; }

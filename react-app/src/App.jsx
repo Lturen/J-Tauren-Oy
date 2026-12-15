@@ -6,6 +6,7 @@ import Etusivu from './pages/Etusivu.jsx'
 import Ajoneuvohuolto from './pages/Ajoneuvohuolto.jsx'
 import Veneidenhuolto from './pages/Veneidenhuolto.jsx'
 import Tiepalvelu from './pages/Tiepalvelu.jsx'
+import Tietosuoja from './pages/Tietosuoja.jsx'
 import Yhteystiedot from './pages/Yhteystiedot.jsx'
 import Aukioloajat from './pages/Aukioloajat.jsx'
 import Viikonloppupaivystys from './pages/Viikonloppupaivystys.jsx'
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="aukioloajat" element={<Aukioloajat />} />
         <Route path="viikonloppupaivystys" element={<Viikonloppupaivystys />} />
       </Route>
+      <Route path="/tietosuoja" element={<Tietosuoja />} />
       <Route path="/hallinta" element={<Suspense fallback={null}><Hallinta /></Suspense>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

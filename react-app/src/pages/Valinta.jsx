@@ -21,6 +21,7 @@ export default function Valinta() {
           </a>
         </div>
       </div>
+      <p className="valinta-linkit"><Link to="/tietosuoja">Tietosuojaseloste</Link></p>
       {API_URL && <Link to="/hallinta" className="hallinta-linkki">Hallinta</Link>}
     </div>
   )

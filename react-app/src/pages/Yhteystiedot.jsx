@@ -100,7 +100,7 @@ export default function Yhteystiedot() {
                 <textarea name="viesti" placeholder="Kerro lisää: miten voimme auttaa? *" required />
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.9rem', color: '#555', cursor: 'pointer' }}>
                   <input type="checkbox" name="gdpr" required style={{ marginTop: 3, width: 16, height: 16, flexShrink: 0, accentColor: 'var(--blue-mid)' }} />
-                  <span>Hyväksyn, että antamani tiedot tallennetaan ja niitä käytetään yhteydenottoon. Tietoja ei myydä eikä luovuteta markkinointiin.</span>
+                  <span>Hyväksyn, että antamani tiedot tallennetaan ja niitä käytetään yhteydenottoon. Tietoja ei myydä eikä luovuteta markkinointiin. <a href="/tietosuoja" target="_blank" rel="noreferrer">Tietosuojaseloste</a></span>
                 </label>
                 <button type="submit" className="btn" disabled={status?.busy}>Lähetä viesti</button>
               </form>

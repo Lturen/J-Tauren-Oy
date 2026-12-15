@@ -85,6 +85,7 @@ export default function Layout() {
               <Link to="/yksityinen/viikonloppupaivystys">Viikonloppupäivystys</Link>
               <Link to="/yksityinen/yhteystiedot">Yhteystiedot</Link>
               <Link to="/">Vaihda asiakastyyppiä</Link>
+              <Link to="/tietosuoja">Tietosuojaseloste</Link>
             </div>
             <div className="footer-col">
               <h4>Yhteystiedot</h4>
