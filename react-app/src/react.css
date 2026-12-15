@@ -58,5 +58,5 @@
 .tietosuoja ul { padding-left: 22px; }
 .tietosuoja a { color: #1d4ed8; }
 .tietosuoja .paivitetty { color: #4b5563; font-size: .8rem; }
-.valinta-linkit { text-align: center; padding: 8px; }
-.valinta-linkit a { display: inline-block; padding: 4px 12px; border-radius: 6px; background: #1b3a6b; color: #fff; font-size: .9rem; }
+.valinta-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 22px; padding: 10px 16px; background: rgba(0,0,0,.45); color: #fff; font-size: .82rem; }
+.valinta-footer span, .valinta-footer a { padding: 6px 0; color: #fff; }

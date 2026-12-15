@@ -19,7 +19,7 @@ Vite + React + React Router. Punainen teema.
 - `/yksityinen/...` – etusivu, ajoneuvohuolto, veneidenhuolto, tiepalvelu, yhteystiedot (toimiva lomake), aukioloajat. Yhteinen runko `src/components/Layout.jsx`, apukomponentit `src/components/Parts.jsx`, palvelulistat `src/data.js`.
 - Punainen teema: luokka `.theme-red` Layoutin ympärillä, värit CSS-muuttujina tiedostossa `src/react.css`. `src/style.css` on kopio vanhasta `style.css`:stä (muokkaa tarvittaessa erikseen).
 - Kuvat: `react-app/public/img/` (kopioita; isot alkuperäiset pakattu: `asentaja-vantaa.jpg`, `hitsaustyot-vantaa.jpg`).
-- `/hallinta` (kirjautuminen ja kalenteri) ja `/tietosuoja` (seloste, yhteinen molemmille asiakastyypeille). Hallinta-painike on valintasivulla ja yksityispuolen alatunnisteessa, ja se näkyy vain, kun `API_URL` on asetettu.
+- `/hallinta` (kirjautuminen ja kalenteri) ja `/tietosuoja` (seloste, yhteinen molemmille asiakastyypeille). Linkit niihin ovat alatunnisteissa (valintasivu ja yksityispuoli; yrityspuolella vain tietosuoja). Hallinta-linkki näkyy vain, kun `API_URL` on asetettu.
 - Etusivun osiot vaihtelevat taustaa ja kuvan puolta: logo (asentajakuva poistettu käytöstä käyttäjän pyynnöstä, tiedosto tallessa) → hitsaustyöt (mainostaa hitsausosaamista) → venehuolto → tiepalvelu → CTA.
 - Vanhat osoitteet ohjataan (`App.jsx`): `/index.html` → `/`; `/ajoneuvohuolto`, `/veneidenhuolto`, `/tiepalvelu`, `/yhteystiedot`, `/aukioloajat` → `/yritys/...`; tuntemattomat → `/`. Syy: käyntikortin QR-koodi osoittaa `index.html`:ään.
 - Kehityksessä `vite.config.js`:n `legacySite`-plugin tarjoilee vanhan sivuston juuresta, jotta Yritysasiakas-linkki toimii.

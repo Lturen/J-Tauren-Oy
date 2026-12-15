@@ -21,8 +21,11 @@ export default function Valinta() {
           </a>
         </div>
       </div>
-      <p className="valinta-linkit"><Link to="/tietosuoja">Tietosuojaseloste</Link></p>
-      {API_URL && <Link to="/hallinta" className="hallinta-linkki">Hallinta</Link>}
+      <footer className="valinta-footer">
+        <span>&copy; 2026 J Taurén Oy</span>
+        <Link to="/tietosuoja">Tietosuojaseloste</Link>
+        {API_URL && <Link to="/hallinta">Hallinta</Link>}
+      </footer>
     </div>
   )
 }
