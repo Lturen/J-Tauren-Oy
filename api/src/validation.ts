@@ -36,14 +36,23 @@ export const kayttajaMuutosSchema = z
 
 export const valiSchema = z.object({ alku: z.coerce.date(), loppu: z.coerce.date() })
 
+// abc-123, ABC 123 ja abc123 -> ABC-123. Muista tunnuksista jäävät vain kirjaimet ja numerot (A 12345 -> A12345).
+// Sama sääntö on migraatiossa autorekisteri.
+export function rekisterinumeroMuoto(v: string) {
+  const merkit = v.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '')
+  return merkit.replace(/^(\p{L}{1,3})(\d{1,3})$/u, '$1-$2').replace(/^(\d{1,3})(\p{L}{1,3})$/u, '$1-$2')
+}
+
+export const rekisterinumeroSchema = text(20).transform(rekisterinumeroMuoto).pipe(z.string().min(1, 'Rekisterinumero puuttuu.'))
+export const autoSchema = z.object({ rekisterinumero: rekisterinumeroSchema, tiedot: text(20_000).default('') })
+
 export const huoltoaikaSchema = z
   .object({
     alku: z.iso.datetime('Tarkista alkuaika.').transform((v) => new Date(v)),
     loppu: z.iso.datetime('Tarkista loppuaika.').transform((v) => new Date(v)),
     asiakas: pakollinen(100, 'Asiakas'),
     puhelin: valinnainen(30),
-    ajoneuvo: valinnainen(100),
-    rekisterinumero: valinnainen(15).transform((v) => v?.toUpperCase() ?? null),
+    rekisterinumero: valinnainen(20).transform((v) => (v && rekisterinumeroMuoto(v)) || null),
     tyo: pakollinen(200, 'Työ'),
     lisatiedot: valinnainen(5000),
     tila: z.enum(['VARATTU', 'TYON_ALLA', 'VALMIS', 'PERUTTU']).default('VARATTU'),

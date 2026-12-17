@@ -29,6 +29,9 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: J Taurén Oy <${LAHETTAJA:-hallinta@jtauren.com}>
       MAIL_TO: janne@jtauren.com
+      LIITE_KANSIO: /data/liitteet
+    volumes:
+      - liitteet:/data/liitteet
     depends_on:
       db:
         condition: service_healthy
@@ -52,3 +55,4 @@ services:
 volumes:
   caddy-data:
   pgdata:
+  liitteet:

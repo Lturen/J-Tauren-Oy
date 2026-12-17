@@ -9,6 +9,8 @@ RUN npx prisma generate
 COPY src ./src
 COPY scripts ./scripts
 ENV NODE_ENV=production
+# Taltio perii kansion omistajan, joten node-käyttäjä voi kirjoittaa siihen
+RUN mkdir -p /data/liitteet && chown node:node /data/liitteet
 USER node
 # Tietokannan muutokset ajetaan aina ennen käynnistystä
 CMD ["sh", "-c", "npx prisma migrate deploy && exec node src/server.ts"]

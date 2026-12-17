@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, virheteksti, type Huoltoaika, type Muistiinpano, type Tila } from './api.ts'
+import AutoValinta from './AutoValinta.tsx'
 import { TILAT, aikaKentta, paivaKentta, tallennaHuolto } from './apu.ts'
 
 export type Muokattava =
@@ -13,6 +14,8 @@ export default function Merkinta({ kohde, onSulje, onValmis }: Props) {
   const dialogi = useRef<HTMLDialogElement>(null)
   const [laji, setLaji] = useState<'huolto' | 'muistiinpano'>(kohde.tyyppi === 'muistiinpano' ? 'muistiinpano' : 'huolto')
   const [virhe, setVirhe] = useState('')
+  const [auto, setAuto] = useState(kohde.tyyppi === 'huolto' ? kohde.huolto.rekisterinumero : null)
+  const [autoKesken, setAutoKesken] = useState(false)
   const [kesken, setKesken] = useState(false)
 
   useEffect(() => {
@@ -50,12 +53,13 @@ export default function Merkinta({ kohde, onSulje, onValmis }: Props) {
         await api(m ? 'PUT' : 'POST', m ? `/muistiinpanot/${m.id}` : '/muistiinpanot', data)
         return pvm
       }
+      if (autoKesken) throw new Error('Tallenna tai peruuta ensin uusi auto.')
       const a = new Date(`${f.paiva}T${f.alku}`)
       const l = new Date(`${f.loppupaiva}T${f.loppu}`)
       if (l <= a) throw new Error('Loppuajan pitää olla alkuajan jälkeen.')
       const ok = await tallennaHuolto({
-        alku: a.toISOString(), loppu: l.toISOString(), asiakas: f.asiakas, puhelin: f.puhelin, ajoneuvo: f.ajoneuvo,
-        rekisterinumero: f.rekisterinumero, tyo: f.tyo, lisatiedot: f.lisatiedot, tila: f.tila as Tila,
+        alku: a.toISOString(), loppu: l.toISOString(), asiakas: f.asiakas, puhelin: f.puhelin,
+        rekisterinumero: auto, tyo: f.tyo, lisatiedot: f.lisatiedot, tila: f.tila as Tila,
       }, h?.id)
       return ok && pvm
     })
@@ -100,8 +104,7 @@ export default function Merkinta({ kohde, onSulje, onValmis }: Props) {
             <label className="h-levea">Työ<input name="tyo" required maxLength={200} defaultValue={h?.tyo} placeholder="esim. määräaikaishuolto" /></label>
             <label>Asiakas<input name="asiakas" required maxLength={100} defaultValue={h?.asiakas} /></label>
             <label>Puhelin<input name="puhelin" type="tel" maxLength={30} defaultValue={h?.puhelin ?? ''} /></label>
-            <label>Ajoneuvo<input name="ajoneuvo" maxLength={100} defaultValue={h?.ajoneuvo ?? ''} placeholder="esim. Ford Transit 2019" /></label>
-            <label>Rekisterinumero<input name="rekisterinumero" maxLength={15} className="h-isot" defaultValue={h?.rekisterinumero ?? ''} /></label>
+            <AutoValinta arvo={auto} onValitse={setAuto} onKesken={setAutoKesken} />
             <label className="h-levea">Lisätiedot<textarea name="lisatiedot" rows={3} maxLength={5000} defaultValue={h?.lisatiedot ?? ''} /></label>
             <label className="h-levea">Tila
               <select name="tila" defaultValue={h?.tila ?? 'VARATTU'}>

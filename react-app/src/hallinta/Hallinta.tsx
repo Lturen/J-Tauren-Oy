@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { img } from '../data.js'
 import { ApiError, ISTUNTO_PAATTYI, api, virheteksti, type Kayttaja } from './api.ts'
+import Autot from './Autot.tsx'
 import Kalenteri from './Kalenteri.tsx'
 import Kayttajat from './Kayttajat.tsx'
 import Oma from './Oma.tsx'
 import './hallinta.css'
 
-type Nakyma = 'kalenteri' | 'kayttajat' | 'oma'
+type Nakyma = 'kalenteri' | 'autot' | 'kayttajat' | 'oma'
 
 export default function Hallinta() {
   // undefined = tarkistetaan istuntoa, null = ei kirjautunut
@@ -57,6 +58,7 @@ export default function Hallinta() {
         <img src={img('logo.png')} alt="J Taurén Oy" />
         <nav aria-label="Hallinta">
           {valilehti('kalenteri', 'Kalenteri')}
+          {valilehti('autot', 'Autot')}
           {kayttaja.rooli === 'SUPERADMIN' && valilehti('kayttajat', 'Käyttäjät')}
           {valilehti('oma', 'Salasana')}
         </nav>
@@ -67,6 +69,7 @@ export default function Hallinta() {
       </div>
       <main>
         {nakyma === 'kalenteri' && <Kalenteri />}
+        {nakyma === 'autot' && <Autot kayttaja={kayttaja} />}
         {nakyma === 'kayttajat' && <Kayttajat />}
         {nakyma === 'oma' && <Oma />}
       </main>

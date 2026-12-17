@@ -47,6 +47,7 @@ model Kayttaja {
   koodit        Kirjautumiskoodi[]
   huoltoajat    Huoltoaika[]
   muistiinpanot Muistiinpano[]
+  liitteet      Liite[]
 }
 
 model Istunto {
@@ -75,8 +76,8 @@ model Huoltoaika {
   loppu           DateTime
   asiakas         String
   puhelin         String?
-  ajoneuvo        String?
   rekisterinumero String?
+  auto            Auto?      @relation(fields: [rekisterinumero], references: [rekisterinumero], onUpdate: Cascade, onDelete: Restrict)
   tyo             String
   lisatiedot      String?
   tila            HuoltoTila @default(VARATTU)
@@ -84,6 +85,32 @@ model Huoltoaika {
   luoja           Kayttaja   @relation(fields: [luojaId], references: [id])
 
   @@index([alku])
+  @@index([rekisterinumero])
+}
+
+// Rekisterinumero tallennetaan aina yhtenäisessä muodossa (validation.ts: rekisterinumeroMuoto)
+model Auto {
+  rekisterinumero String       @id
+  luotu           DateTime     @default(now())
+  muokattu        DateTime     @updatedAt
+  tiedot          String       @default("")
+  huoltoajat      Huoltoaika[]
+  liitteet        Liite[]
+}
+
+// Tiedosto on levyllä kansiossa LIITE_KANSIO nimellä id
+model Liite {
+  id              String   @id @default(cuid())
+  luotu           DateTime @default(now())
+  rekisterinumero String
+  auto            Auto     @relation(fields: [rekisterinumero], references: [rekisterinumero], onUpdate: Cascade, onDelete: Cascade)
+  nimi            String
+  tyyppi          String
+  koko            Int
+  luojaId         String
+  luoja           Kayttaja @relation(fields: [luojaId], references: [id])
+
+  @@index([rekisterinumero])
 }
 
 model Muistiinpano {

@@ -47,5 +47,9 @@ docker compose stop api
 docker compose exec -T db pg_restore -U jtauren -d jtauren --clean --if-exists < /var/backups/jtauren/TIEDOSTO.dump
 docker compose start api
 ```
+Liitteet (autojen kuvat ja PDF:t) ovat kansiossa `/var/backups/jtauren/liitteet`. Palautus säilyttää nykyiset tiedostot:
+```
+cp -a --update=none /var/backups/jtauren/liitteet/. "$(docker volume inspect -f '{{.Mountpoint}}' jtauren_liitteet)/"
+```
 Yökopio on samalla palvelimella, joten Hetznerin Backups tarvitaan sen lisäksi.
 Ubuntun tietoturvapäivitykset asentuvat itsestään, ja palvelin käynnistyy tarvittaessa uudelleen klo 4.

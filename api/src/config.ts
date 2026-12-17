@@ -18,6 +18,7 @@ export function loadConfig(env = process.env) {
     resendApiKey: env.RESEND_API_KEY,
     mailFrom: env.MAIL_FROM ?? '',
     mailTo: env.MAIL_TO ?? '',
+    liiteKansio: env.LIITE_KANSIO || 'liitteet',
     allowedOrigins: (env.ALLOWED_ORIGINS || DEFAULT_ORIGINS).split(',').map((o) => o.trim()),
     // Välityspalvelinten määrä API:n edessä (Render: 1), jotta rate limit näkee oikean IP:n
     trustProxy: Number(env.TRUST_PROXY ?? (production ? 1 : 0)),

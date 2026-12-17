@@ -1,17 +1,22 @@
 // Ajetaan oikeaa PostgreSQL-testikantaa vasten: TEST_DATABASE_URL (kannan sisältö tyhjennetään!)
 import assert from 'node:assert/strict'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { after, before, beforeEach, test } from 'node:test'
 import type { PrismaClient } from '@prisma/client'
 import { createApp } from '../src/app.ts'
 import { hashPassword } from '../src/auth.ts'
 import { createPrisma } from '../src/db.ts'
 import { createHallinta } from '../src/hallinta.ts'
+import { rekisterinumeroMuoto } from '../src/validation.ts'
 
 const url = process.env.TEST_DATABASE_URL
 const opts = { skip: url ? false : 'TEST_DATABASE_URL puuttuu' }
 const ORIGIN = 'https://jtauren.com'
 const SALASANA = 'oikea-salasana-123'
+const liiteKansio = mkdtempSync(path.join(tmpdir(), 'liitteet-'))
 let prisma: PrismaClient
 let koodi = '' // viimeksi "lähetetty" koodi
 
@@ -20,20 +25,24 @@ before(async () => {
   if (!new URL(url).pathname.endsWith('_test')) throw new Error('Testikannan nimen pitää päättyä _test')
   prisma = createPrisma(url)
   await prisma.huoltoaika.deleteMany()
+  await prisma.auto.deleteMany()
   await prisma.muistiinpano.deleteMany()
   await prisma.kayttaja.deleteMany()
   const salasanaHash = await hashPassword(SALASANA)
   await prisma.kayttaja.create({ data: { nimi: 'Super', email: 'super@example.com', salasanaHash, rooli: 'SUPERADMIN' } })
 })
 beforeEach(async () => { if (url) await prisma.kirjautumiskoodi.deleteMany() }) // nollaa lähetysrajan
-after(() => prisma?.$disconnect())
+after(() => {
+  rmSync(liiteKansio, { recursive: true, force: true })
+  return prisma?.$disconnect()
+})
 
 async function setup(t: { after(fn: () => void): void }, loginLimitMax = 100) {
   const app = createApp({
     allowedOrigins: [ORIGIN],
     repository: { create: async () => ({ id: '1' }), setEmailStatus: async () => {} },
     mailer: { send: async () => {} },
-    hallinta: createHallinta({ prisma, mailer: { sendCode: async (_, k) => void (koodi = k) }, allowedOrigins: [ORIGIN], secureCookies: true, loginLimitMax }),
+    hallinta: createHallinta({ prisma, liiteKansio, mailer: { sendCode: async (_, k) => void (koodi = k) }, allowedOrigins: [ORIGIN], secureCookies: true, loginLimitMax }),
   })
   const server = app.listen(0)
   t.after(() => void server.close())
@@ -45,12 +54,14 @@ async function setup(t: { after(fn: () => void): void }, loginLimitMax = 100) {
     return async (method: string, path: string, body?: unknown, origin = ORIGIN) => {
       const res = await fetch(base + path, {
         method,
-        headers: { 'Content-Type': 'application/json', Origin: origin, Cookie: cookie },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        headers: { ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), Origin: origin, Cookie: cookie },
+        body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
       })
       const set = res.headers.get('set-cookie')
       if (set) cookie = set.split(';')[0]
-      return { status: res.status, set, body: (await res.json()) as any }
+      const data = Buffer.from(await res.arrayBuffer())
+      const json = res.headers.get('content-type')?.includes('json')
+      return { status: res.status, set, headers: res.headers, data, body: (json ? JSON.parse(data.toString()) : null) as any }
     }
   }
   const login = async (email = 'super@example.com', salasana = SALASANA) => {
@@ -107,6 +118,8 @@ test('vieras Origin hylätään myös kirjautuneena', opts, async (t) => {
 
 test('huoltoaika: lisäys, päällekkäisyys, muokkaus ja poisto', opts, async (t) => {
   const call = await (await setup(t)).login()
+  assert.equal((await call('POST', '/huoltoajat', huolto)).status, 400) // auto puuttuu rekisteristä
+  assert.equal((await call('POST', '/autot', { rekisterinumero: 'ABC123' })).status, 201)
   const uusi = await call('POST', '/huoltoajat', huolto)
   assert.equal(uusi.status, 201)
   assert.equal(uusi.body.rekisterinumero, 'ABC-123')
@@ -197,4 +210,80 @@ test('koodien lähetys on rajoitettu käyttäjää kohti', opts, async (t) => {
   const call = (await setup(t)).client()
   for (let i = 0; i < 5; i++) assert.equal((await call('POST', '/kirjaudu', tunnus)).status, 200)
   assert.equal((await call('POST', '/kirjaudu', tunnus)).status, 429)
+})
+
+test('rekisterinumeron muoto on yhtenäinen', () => {
+  for (const v of ['abc-123', 'ABC 123', ' abc123 ']) assert.equal(rekisterinumeroMuoto(v), 'ABC-123')
+  assert.equal(rekisterinumeroMuoto('123-abc'), '123-ABC')
+  assert.equal(rekisterinumeroMuoto('ab 123 cd'), 'AB123CD')
+  assert.equal(rekisterinumeroMuoto('A 12345'), 'A12345')
+  assert.equal(rekisterinumeroMuoto(' - '), '')
+})
+
+const lomake = (sisalto: string | Uint8Array<ArrayBuffer>, nimi: string) => {
+  const f = new FormData()
+  f.set('tiedosto', new Blob([sisalto]), nimi)
+  return f
+}
+const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
+const admin = { nimi: 'Asentaja', email: 'asentaja@example.com', salasana: 'asentajan-salasana' }
+
+test('auto: ainutlaatuisuus, muokkaus, rekisterinumeron vaihto ja poisto', opts, async (t) => {
+  const { login } = await setup(t)
+  const sup = await login(tunnus.email, tunnus.salasana)
+  await sup('POST', '/kayttajat', admin)
+  const a = await login(admin.email, admin.salasana)
+
+  const pitka = 'ä'.repeat(20_000)
+  assert.equal((await a('POST', '/autot', { rekisterinumero: 'xyz 1', tiedot: pitka })).body.rekisterinumero, 'XYZ-1')
+  assert.equal((await a('POST', '/autot', { rekisterinumero: 'XYZ1' })).status, 409)
+  assert.equal((await a('POST', '/autot', { rekisterinumero: '--' })).status, 400)
+  assert.equal((await a('POST', '/autot', { rekisterinumero: 'XYZ-2', tiedot: pitka + 'ä' })).status, 400)
+
+  const varaus = { ...huolto, rekisterinumero: 'xyz1', alku: '2031-01-10T08:00:00.000Z', loppu: '2031-01-10T09:00:00.000Z' }
+  const { id } = (await a('POST', '/huoltoajat', varaus)).body
+  // Varaus seuraa mukana, kun rekisterinumero vaihtuu
+  assert.equal((await a('PUT', '/autot/XYZ-1', { rekisterinumero: 'XYZ-9', tiedot: 'Transit' })).status, 200)
+  const auto = (await a('GET', '/autot/xyz9')).body
+  assert.equal(auto.huoltoajat[0].id, id)
+  assert.equal((await a('GET', '/autot/XYZ-1')).status, 404)
+
+  assert.equal((await a('DELETE', '/autot/XYZ-9')).status, 403)
+  assert.equal((await sup('DELETE', '/autot/XYZ-9')).status, 409)
+  await a('DELETE', `/huoltoajat/${id}`)
+  assert.equal((await sup('DELETE', '/autot/XYZ-9')).status, 200)
+})
+
+test('liitteet: kuva ja PDF, oikeudet, tyypit ja poisto', opts, async (t) => {
+  const { login, client } = await setup(t)
+  const sup = await login(tunnus.email, tunnus.salasana)
+  const a = await login(admin.email, admin.salasana)
+  await sup('POST', '/autot', { rekisterinumero: 'LII-1' })
+
+  const pdf = await sup('POST', '/autot/LII-1/liitteet', lomake('%PDF-1.7 testi', 'kuitti ä (1).pdf'))
+  assert.equal(pdf.status, 201)
+  assert.equal(pdf.body.nimi, 'kuitti ä (1).pdf')
+  const kuva = await a('POST', '/autot/LII-1/liitteet', lomake(JPG, 'huolto.jpg'))
+  assert.equal(kuva.body.tyyppi, 'image/jpeg')
+
+  // Sisältö ratkaisee, ei tiedostopääte
+  assert.equal((await a('POST', '/autot/LII-1/liitteet', lomake('<script>alert(1)</script>', 'kuva.jpg'))).status, 400)
+  assert.equal((await a('POST', '/autot/LII-1/liitteet', lomake(new Uint8Array(10 * 1024 * 1024 + 1), 'iso.jpg'))).status, 413)
+  assert.equal((await a('POST', '/autot/EI-1/liitteet', lomake(JPG, 'x.jpg'))).status, 400)
+  assert.equal(readdirSync(liiteKansio).length, 2)
+
+  const haettu = await a('GET', `/liitteet/${pdf.body.id}`)
+  assert.equal(haettu.data.toString(), '%PDF-1.7 testi')
+  assert.equal(haettu.headers.get('content-type'), 'application/pdf')
+  assert.equal(haettu.headers.get('x-content-type-options'), 'nosniff')
+  assert.match(haettu.headers.get('content-disposition')!, /^inline; filename\*=UTF-8''kuitti%20%C3%A4%20%281%29\.pdf$/)
+  assert.equal((await client()('GET', `/liitteet/${pdf.body.id}`)).status, 401)
+
+  // Admin poistaa vain omansa
+  assert.equal((await a('DELETE', `/liitteet/${pdf.body.id}`)).status, 403)
+  assert.equal((await a('DELETE', `/liitteet/${kuva.body.id}`)).status, 200)
+  assert.equal((await a('GET', `/liitteet/${kuva.body.id}`)).status, 404)
+  // Auton poisto vie liitteet myös levyltä
+  assert.equal((await sup('DELETE', '/autot/LII-1')).status, 200)
+  assert.equal(readdirSync(liiteKansio).length, 0)
 })

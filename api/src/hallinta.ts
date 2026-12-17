@@ -1,36 +1,20 @@
 import { Router, json, type CookieOptions, type NextFunction, type Request, type Response } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import type { Kayttaja, PrismaClient } from '@prisma/client'
-import type { ZodType } from 'zod'
 import { SESSION_COOKIE, SESSION_MS, createCode, createSession, findSession, hashPassword, readCookie, useCode, verifyPassword } from './auth.ts'
+import { createAutot } from './autot.ts'
+import { HttpError, onKoodi, parse, type Res } from './http.ts'
 import type { CodeMailer } from './mail.ts'
 import {
   huoltoaikaSchema, kayttajaMuutosSchema, kirjautuminenSchema, koodiSchema, muistiinpanoSchema, salasananVaihtoSchema, uusiKayttajaSchema, valiSchema,
 } from './validation.ts'
 
-type Options = { prisma: PrismaClient; mailer: CodeMailer; allowedOrigins: string[]; secureCookies: boolean; loginLimitMax?: number }
-type Locals = { kayttaja: Kayttaja; istuntoId: string }
-type Res = Response<unknown, Locals>
-
-class HttpError extends Error {
-  status: number
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-
-function parse<T>(schema: ZodType<T>, data: unknown): T {
-  const result = schema.safeParse(data)
-  if (!result.success) throw new HttpError(400, result.error.issues[0]?.message ?? 'Tarkista kentät.')
-  return result.data
-}
+type Options = { prisma: PrismaClient; mailer: CodeMailer; liiteKansio: string; allowedOrigins: string[]; secureCookies: boolean; loginLimitMax?: number }
 
 const julkinen = ({ id, nimi, email, rooli, aktiivinen }: Kayttaja) => ({ id, nimi, email, rooli, aktiivinen })
 const paivaTekstina = <T extends { paiva: Date }>(m: T) => ({ ...m, paiva: m.paiva.toISOString().slice(0, 10) })
-const onKoodi = (err: unknown, code: string) => err instanceof Error && 'code' in err && err.code === code
 
-export function createHallinta({ prisma, mailer, allowedOrigins, secureCookies, loginLimitMax = 10 }: Options) {
+export function createHallinta({ prisma, mailer, liiteKansio, allowedOrigins, secureCookies, loginLimitMax = 10 }: Options) {
   const router = Router()
   const cookie: CookieOptions = { httpOnly: true, secure: secureCookies, sameSite: 'strict', path: '/api/hallinta' }
 
@@ -41,7 +25,7 @@ export function createHallinta({ prisma, mailer, allowedOrigins, secureCookies, 
     if (req.method !== 'GET' && (!origin || !allowedOrigins.includes(origin))) throw new HttpError(403, 'Kielletty lähde.')
     next()
   })
-  router.use(json({ limit: '50kb' }))
+  router.use(json({ limit: '100kb' }))
 
   const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -167,6 +151,8 @@ export function createHallinta({ prisma, mailer, allowedOrigins, secureCookies, 
     res.json({ ok: true })
   })
 
+  router.use(createAutot({ prisma, liiteKansio }))
+
   // --- Käyttäjät: vain superadmin ---
 
   router.use('/kayttajat', (req: Request, res: Res, next: NextFunction) => {
@@ -206,6 +192,7 @@ export function createHallinta({ prisma, mailer, allowedOrigins, secureCookies, 
 
   router.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
     if (err instanceof HttpError) return void res.status(err.status).json({ ok: false, error: err.message })
+    if (onKoodi(err, 'P2003')) return void res.status(400).json({ ok: false, error: 'Autoa ei löydy autorekisteristä.' })
     if (onKoodi(err, 'P2025')) return void res.status(404).json({ ok: false, error: 'Merkintää ei löydy. Se on ehkä jo poistettu.' })
     next(err)
   })

@@ -18,7 +18,7 @@ const app = createApp({
   mailer,
   allowedOrigins: config.allowedOrigins,
   trustProxy: config.trustProxy,
-  hallinta: createHallinta({ prisma, mailer, allowedOrigins: config.allowedOrigins, secureCookies: config.production }),
+  hallinta: createHallinta({ prisma, mailer, liiteKansio: config.liiteKansio, allowedOrigins: config.allowedOrigins, secureCookies: config.production }),
 })
 
 const server = app.listen(config.port, () => console.log(`API kuuntelee portissa ${config.port}`))

@@ -119,3 +119,50 @@
   .h-kalenteri { padding: 12px; }
   .hallinta .fc .fc-toolbar { flex-direction: column; gap: 10px; }
 }
+
+/* Autorekisteri */
+.hallinta .h-linkki { justify-self: start; padding: 6px 0; border: 0; background: none; color: var(--h-sini); font: inherit; font-size: .92rem; text-decoration: underline; cursor: pointer; }
+.hallinta .h-linkki-vaara { color: var(--h-puna); }
+.h-autot { list-style: none; background: #fff; border: 1px solid var(--h-reuna); border-radius: 10px; overflow: hidden; }
+.h-autot li + li { border-top: 1px solid var(--h-reuna); }
+.h-autot button { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; width: 100%; padding: 14px 18px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.h-autot button:hover { background: #eef4fb; }
+.h-autot button:focus-visible { outline-offset: -3px; }
+.h-autot-tieto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-autot-maarat { font-size: .85rem; color: #4b5563; }
+.hallinta textarea { resize: vertical; }
+
+.h-huollot { list-style: none; display: grid; gap: 12px; }
+.h-huollot li { display: grid; padding-left: 12px; border-left: 3px solid var(--h-reuna); overflow-wrap: anywhere; }
+.h-huollot p, .h-autotiedot p { white-space: pre-wrap; }
+
+.hallinta .h-tiedosto { position: relative; display: inline-block; font-size: 1rem; color: #fff; }
+.h-tiedosto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.h-tiedosto:focus-within { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.h-kesken { opacity: .6; }
+.h-liitteet { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; }
+.h-liitteet li { display: grid; align-content: start; min-width: 0; }
+.h-liitteet a { display: grid; gap: 6px; color: var(--h-sini); }
+.h-liitteet img, .h-pdf { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--h-reuna); border-radius: 8px; background: #eef1f6; }
+.h-pdf { display: grid; place-items: center; font-size: 1.4rem; font-weight: 700; color: var(--h-puna); }
+.h-liitenimi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.h-autovalinta { display: grid; gap: 4px; min-width: 0; }
+.h-autokentta { position: relative; }
+.hallinta .h-autokentta input { width: 100%; margin: 0; padding: 10px 34px 10px 12px; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; color: var(--h-teksti); font: inherit; font-size: 1rem; }
+.h-autokentta span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.h-autolista { border: 1px solid #94a3b8; border-radius: 6px; overflow: hidden; }
+.h-autolista ul { list-style: none; max-height: 220px; overflow: auto; }
+.h-autolista li { padding: 10px 12px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-autolista li span { color: #4b5563; }
+.h-autolista li:hover, .h-autolista .h-kohdalla { background: #e8eff9; }
+.h-autolista p { padding: 10px 12px; }
+.h-autolista button { width: 100%; padding: 12px; border: 0; border-top: 1px solid var(--h-reuna); background: #fff; color: var(--h-sini); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.h-autotiedot p { max-height: 130px; overflow: auto; padding: 8px 12px; border-radius: 6px; background: #f1f5f9; font-size: .92rem; overflow-wrap: anywhere; }
+.h-uusi-auto { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--h-sini); border-radius: 8px; min-width: 0; }
+.h-uusi-auto legend { padding: 0 6px; font-weight: 600; color: var(--h-tumma); }
+
+@media (max-width: 700px) {
+  .h-autot button { grid-template-columns: 1fr auto; }
+  .h-autot-tieto { grid-column: 1 / -1; grid-row: 2; }
+}

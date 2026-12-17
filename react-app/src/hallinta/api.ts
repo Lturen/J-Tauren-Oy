@@ -8,13 +8,21 @@ export type HuoltoData = {
   loppu: string
   asiakas: string
   puhelin: string | null
-  ajoneuvo: string | null
   rekisterinumero: string | null
   tyo: string
   lisatiedot: string | null
   tila: Tila
 }
 export type Huoltoaika = HuoltoData & { id: string; luoja?: { nimi: string } }
+
+export type Auto = { rekisterinumero: string; tiedot: string }
+export type AutoRivi = Auto & { _count: { huoltoajat: number; liitteet: number } }
+export type Levytila = { kaytetty: number; vapaana: number }
+export type Liite = { id: string; luotu: string; nimi: string; tyyppi: string; koko: number; luojaId: string; luoja?: { nimi: string } }
+export type AutoTiedot = Auto & { huoltoajat: Pick<Huoltoaika, 'id' | 'alku' | 'asiakas' | 'tyo' | 'lisatiedot' | 'tila'>[]; liitteet: Liite[] }
+
+export const liiteUrl = (id: string) => `${API_URL}/api/hallinta/liitteet/${id}`
+export const autoPolku = (rekisterinumero: string) => `/autot/${encodeURIComponent(rekisterinumero)}`
 
 export type MuistiinpanoData = { paiva: string; otsikko: string; teksti: string | null }
 export type Muistiinpano = MuistiinpanoData & { id: string; luoja?: { nimi: string } }
@@ -34,13 +42,14 @@ export class ApiError extends Error {
 export const ISTUNTO_PAATTYI = 'hallinta:istunto-paattyi'
 
 export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+  const json = body !== undefined && !(body instanceof FormData)
   let res: Response
   try {
     res = await fetch(`${API_URL}/api/hallinta${path}`, {
       method,
       credentials: 'include',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: json ? { 'Content-Type': 'application/json' } : undefined,
+      body: json ? JSON.stringify(body) : (body as FormData | undefined),
     })
   } catch {
     throw new ApiError(0, 'Palvelimeen ei saada yhteyttä. Yritä hetken päästä uudelleen.')
