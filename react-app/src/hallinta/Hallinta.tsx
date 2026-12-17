@@ -2,10 +2,18 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { img } from '../data.js'
 import { ApiError, ISTUNTO_PAATTYI, api, virheteksti, type Kayttaja } from './api.ts'
 import Autot from './Autot.tsx'
+import Ikoni, { type IkoniNimi } from './Ikoni.tsx'
 import Ilmoitukset from './Ilmoitukset.tsx'
 import Kalenteri from './Kalenteri.tsx'
 import Kayttajat from './Kayttajat.tsx'
 import Oma from './Oma.tsx'
+import { useTeema } from './teema.ts'
+import '@fontsource/instrument-sans/400.css'
+import '@fontsource/instrument-sans/500.css'
+import '@fontsource/instrument-sans/600.css'
+import '@fontsource/wix-madefor-display/600.css'
+import '@fontsource/wix-madefor-display/700.css'
+import '@fontsource/spline-sans-mono/600.css'
 import './hallinta.css'
 
 type Nakyma = 'kalenteri' | 'autot' | 'kayttajat' | 'oma'
@@ -14,7 +22,9 @@ export default function Hallinta() {
   // undefined = tarkistetaan istuntoa, null = ei kirjautunut
   const [kayttaja, setKayttaja] = useState<Kayttaja | null | undefined>(undefined)
   const [nakyma, setNakyma] = useState<Nakyma>('kalenteri')
+  const [avattuAuto, setAvattuAuto] = useState<string | null>(null)
   const [virhe, setVirhe] = useState('')
+  const [teema, vaihdaTeema] = useTeema()
 
   useEffect(() => {
     const otsikko = document.title
@@ -36,8 +46,8 @@ export default function Hallinta() {
     }
   }, [])
 
-  if (kayttaja === undefined) return <div className="hallinta h-keskella"><p role="status">Avataan hallintaa… Tämä voi kestää hetken.</p></div>
-  if (!kayttaja) return <Kirjautuminen alkuvirhe={virhe} onKirjautui={(k) => { setNakyma('kalenteri'); setKayttaja(k) }} />
+  if (kayttaja === undefined) return <div className="hallinta h-keskella" data-teema={teema}><p role="status">Avataan hallintaa… Tämä voi kestää hetken.</p></div>
+  if (!kayttaja) return <Kirjautuminen teema={teema} alkuvirhe={virhe} onKirjautui={(k) => { setNakyma('kalenteri'); setKayttaja(k) }} />
 
   const ulos = async () => {
     try {
@@ -49,29 +59,38 @@ export default function Hallinta() {
     }
   }
 
-  const valilehti = (id: Nakyma, teksti: string) => (
-    <button type="button" aria-current={nakyma === id ? 'page' : undefined} onClick={() => setNakyma(id)}>{teksti}</button>
+  const valilehti = (id: Nakyma, teksti: string, ikoni: IkoniNimi) => (
+    <button type="button" aria-current={nakyma === id ? 'page' : undefined} onClick={() => { setAvattuAuto(null); setNakyma(id) }}><Ikoni nimi={ikoni} koko={18} />{teksti}</button>
   )
 
+  const nimikirjaimet = kayttaja.nimi.split(/\s+/).map((s) => s[0]).slice(0, 2).join('').toUpperCase()
+
   return (
-    <div className="hallinta">
+    <div className="hallinta" data-teema={teema}>
       <div className="h-palkki">
-        <img src={img('logo.png')} alt="J Taurén Oy" />
+        <div className="h-merkki">
+          <img src={img('logo.png')} alt="" />
+          <div><strong>J Taurén</strong><span>Korjaamon hallinta</span></div>
+        </div>
         <nav aria-label="Hallinta">
-          {valilehti('kalenteri', 'Kalenteri')}
-          {valilehti('autot', 'Autot')}
-          {kayttaja.rooli === 'SUPERADMIN' && valilehti('kayttajat', 'Käyttäjät')}
-          {valilehti('oma', 'Salasana')}
+          {valilehti('kalenteri', 'Kalenteri', 'kalenteri')}
+          {valilehti('autot', 'Autot', 'auto')}
+          {kayttaja.rooli === 'SUPERADMIN' && valilehti('kayttajat', 'Käyttäjät', 'kayttajat')}
+          {valilehti('oma', 'Salasana', 'lukko')}
         </nav>
         <div className="h-kuka">
-          <span>{kayttaja.nimi}</span>
+          <span className="h-nimikirjaimet" title={kayttaja.nimi} aria-hidden="true">{nimikirjaimet}</span>
+          <span className="h-nimi">{kayttaja.nimi}</span>
+          <button type="button" className="h-ikoninappi" aria-label={teema === 'tumma' ? 'Vaihda vaaleaan teemaan' : 'Vaihda tummaan teemaan'} title={teema === 'tumma' ? 'Vaalea teema' : 'Tumma teema'} onClick={vaihdaTeema}>
+            <Ikoni nimi={teema === 'tumma' ? 'aurinko' : 'kuu'} />
+          </button>
           <Ilmoitukset />
-          <button type="button" onClick={ulos}>Kirjaudu ulos</button>
+          <button type="button" className="h-ulos" aria-label="Kirjaudu ulos" onClick={ulos}><Ikoni nimi="ulos" koko={18} /><span>Kirjaudu ulos</span></button>
         </div>
       </div>
       <main>
-        {nakyma === 'kalenteri' && <Kalenteri />}
-        {nakyma === 'autot' && <Autot kayttaja={kayttaja} />}
+        {nakyma === 'kalenteri' && <Kalenteri onAvaaAuto={(rek) => { setAvattuAuto(rek); setNakyma('autot') }} />}
+        {nakyma === 'autot' && <Autot kayttaja={kayttaja} avaa={avattuAuto} />}
         {nakyma === 'kayttajat' && <Kayttajat />}
         {nakyma === 'oma' && <Oma />}
       </main>
@@ -79,7 +98,7 @@ export default function Hallinta() {
   )
 }
 
-function Kirjautuminen({ alkuvirhe, onKirjautui }: { alkuvirhe: string; onKirjautui: (k: Kayttaja) => void }) {
+function Kirjautuminen({ teema, alkuvirhe, onKirjautui }: { teema: string; alkuvirhe: string; onKirjautui: (k: Kayttaja) => void }) {
   const [virhe, setVirhe] = useState(alkuvirhe)
   const [kesken, setKesken] = useState(false)
   const [haaste, setHaaste] = useState<{ arvo: string; email: string } | null>(null)
@@ -100,7 +119,7 @@ function Kirjautuminen({ alkuvirhe, onKirjautui }: { alkuvirhe: string; onKirjau
   }
 
   return (
-    <div className="hallinta h-keskella h-kirjautuminen">
+    <div className="hallinta h-keskella h-kirjautuminen" data-teema={teema}>
       <form className="h-laatikko" onSubmit={laheta}>
         <img src={img('logo.png')} alt="J Taurén Oy" />
         <h1>Hallinta</h1>

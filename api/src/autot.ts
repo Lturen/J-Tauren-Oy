@@ -47,7 +47,7 @@ export function createAutot({ prisma, liiteKansio }: { prisma: PrismaClient; lii
     const [autot, { _sum }, vapaa] = await Promise.all([
       prisma.auto.findMany({
         orderBy: { rekisterinumero: 'asc' },
-        select: { rekisterinumero: true, tiedot: true, _count: { select: { huoltoajat: true, liitteet: true } } },
+        select: { rekisterinumero: true, tiedot: true, muokattu: true, _count: { select: { huoltoajat: true, liitteet: true } } },
       }),
       prisma.liite.aggregate({ _sum: { koko: true } }),
       vapaana(),

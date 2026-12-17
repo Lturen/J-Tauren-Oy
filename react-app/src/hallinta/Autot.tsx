@@ -5,12 +5,12 @@ import { useMuuttui } from './tapahtumat.ts'
 
 const pvm = (iso: string) => new Date(iso).toLocaleDateString('fi-FI')
 
-export default function Autot({ kayttaja }: { kayttaja: Kayttaja }) {
+export default function Autot({ kayttaja, avaa }: { kayttaja: Kayttaja; avaa: string | null }) {
   const [lista, setLista] = useState<{ autot: AutoRivi[]; tila: Levytila } | null>(null)
   const [haku, setHaku] = useState('')
   const [virhe, setVirhe] = useState('')
   // null = lista, '' = uusi auto, muuten avatun auton rekisterinumero
-  const [avattu, setAvattu] = useState<string | null>(null)
+  const [avattu, setAvattu] = useState<string | null>(avaa)
 
   const haeLista = useCallback(() => {
     if (avattu !== null) return
@@ -35,7 +35,7 @@ export default function Autot({ kayttaja }: { kayttaja: Kayttaja }) {
           {osumat.map((a) => (
             <li key={a.rekisterinumero}>
               <button type="button" onClick={() => setAvattu(a.rekisterinumero)}>
-                <strong>{a.rekisterinumero}</strong>
+                <strong className="h-rek">{a.rekisterinumero}</strong>
                 <span className="h-autot-tieto">{a.tiedot.split('\n')[0]}</span>
                 <span className="h-autot-maarat">Huollot: {a._count.huoltoajat} · Liitteet: {a._count.liitteet}</span>
               </button>

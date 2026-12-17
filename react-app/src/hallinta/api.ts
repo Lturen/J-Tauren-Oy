@@ -16,7 +16,7 @@ export type HuoltoData = {
 export type Huoltoaika = HuoltoData & { id: string; luoja?: { nimi: string } }
 
 export type Auto = { rekisterinumero: string; tiedot: string }
-export type AutoRivi = Auto & { _count: { huoltoajat: number; liitteet: number } }
+export type AutoRivi = Auto & { muokattu: string; _count: { huoltoajat: number; liitteet: number } }
 export type Levytila = { kaytetty: number; vapaana: number }
 export type Liite = { id: string; luotu: string; nimi: string; tyyppi: string; koko: number; luojaId: string; luoja?: { nimi: string } }
 export type AutoTiedot = Auto & { huoltoajat: Pick<Huoltoaika, 'id' | 'alku' | 'asiakas' | 'tyo' | 'lisatiedot' | 'tila'>[]; liitteet: Liite[] }
@@ -26,6 +26,8 @@ export const autoPolku = (rekisterinumero: string) => `/autot/${encodeURICompone
 
 export type MuistiinpanoData = { paiva: string; otsikko: string; teksti: string | null }
 export type Muistiinpano = MuistiinpanoData & { id: string; luoja?: { nimi: string } }
+
+export type KalenteriVastaus = { huoltoajat: Huoltoaika[]; muistiinpanot: Muistiinpano[] }
 
 export type Paallekkainen = Pick<Huoltoaika, 'id' | 'alku' | 'loppu' | 'asiakas' | 'tyo'>
 
@@ -61,5 +63,8 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   }
   return data
 }
+
+export const haeKalenteri = (alku: Date, loppu: Date) =>
+  api<KalenteriVastaus>('GET', `/kalenteri?${new URLSearchParams({ alku: alku.toISOString(), loppu: loppu.toISOString() })}`)
 
 export const virheteksti = (err: unknown) => (err instanceof Error ? err.message : 'Jokin meni vikaan.')

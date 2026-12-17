@@ -7,23 +7,28 @@ import interactionPlugin from '@fullcalendar/interaction'
 import fiLocale from '@fullcalendar/core/locales/fi'
 import type { EventDropArg, EventInput, EventSourceFuncArg } from '@fullcalendar/core'
 import type { EventResizeDoneArg } from '@fullcalendar/interaction'
-import { api, virheteksti, type Huoltoaika, type Muistiinpano } from './api.ts'
+import { api, haeKalenteri, virheteksti, type Huoltoaika, type Muistiinpano } from './api.ts'
 import { TILAT, paivaKentta, tallennaHuolto } from './apu.ts'
-import { useMuuttui } from './tapahtumat.ts'
+import AutoPaneeli from './AutoPaneeli.tsx'
+import Ikoni from './Ikoni.tsx'
 import Merkinta, { type Muokattava } from './Merkinta.tsx'
+import Paivalista from './Paivalista.tsx'
+import { useMuuttui } from './tapahtumat.ts'
+import { useKapea } from './teema.ts'
 
-type Vastaus = { huoltoajat: Huoltoaika[]; muistiinpanot: Muistiinpano[] }
-
-const kapea = () => window.matchMedia('(max-width: 700px)').matches
-
-export default function Kalenteri() {
+export default function Kalenteri({ onAvaaAuto }: { onAvaaAuto: (rekisterinumero: string) => void }) {
   const ref = useRef<FullCalendar>(null)
   const [muokattava, setMuokattava] = useState<Muokattava | null>(null)
   const [virhe, setVirhe] = useState('')
+  // Puhelimessa avautuu päivän työlista, ja koko kalenterin saa painikkeesta
+  const kapea = useKapea()
+  const [lista, setLista] = useState(true)
+  const [paiva, setPaiva] = useState(() => new Date(new Date().setHours(0, 0, 0, 0)))
+  const [versio, setVersio] = useState(0)
+  const paivalista = kapea && lista
 
   const hae = useCallback(async ({ start, end }: EventSourceFuncArg): Promise<EventInput[]> => {
-    const vali = new URLSearchParams({ alku: start.toISOString(), loppu: end.toISOString() })
-    const { huoltoajat, muistiinpanot } = await api<Vastaus>('GET', `/kalenteri?${vali}`)
+    const { huoltoajat, muistiinpanot } = await haeKalenteri(start, end)
     setVirhe('')
     return [
       ...muistiinpanot.map((m) => ({
@@ -37,8 +42,9 @@ export default function Kalenteri() {
     ]
   }, [])
 
-  const paivita = () => ref.current?.getApi().refetchEvents()
-  useMuuttui(paivita)
+  const haeUudelleen = () => ref.current?.getApi().refetchEvents()
+  useMuuttui(haeUudelleen)
+  const paivita = () => { haeUudelleen(); setVersio((v) => v + 1) }
 
   const siirretty = async ({ event, revert }: EventDropArg | EventResizeDoneArg) => {
     const { huolto, muistiinpano } = event.extendedProps as { huolto?: Huoltoaika; muistiinpano?: Muistiinpano }
@@ -64,60 +70,83 @@ export default function Kalenteri() {
   const klo8 = (pvm: Date) => { const d = new Date(pvm); d.setHours(8, 0, 0, 0); return d }
 
   return (
-    <section className="h-kalenteri">
-      <div className="h-ylarivi">
-        <ul className="h-selite" aria-label="Värien selitykset">
-          {Object.entries(TILAT).map(([tila, nimi]) => <li key={tila}><i className={`h-tila-${tila}`} />{nimi}</li>)}
-          <li><i className="h-muistiinpano" />Muistiinpano</li>
-        </ul>
-        <button type="button" className="h-nappi" onClick={() => uusi(klo8(new Date()))}>+ Lisää merkintä</button>
-      </div>
-      {virhe && <p className="h-virhe" role="alert">{virhe}</p>}
-      <FullCalendar
-        ref={ref}
-        plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
-        locale={fiLocale}
-        initialView={kapea() ? 'timeGridDay' : 'dayGridMonth'}
-        headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' }}
-        buttonText={{ list: 'Lista' }}
-        height="auto"
-        nowIndicator
-        navLinks
-        dayMaxEvents={4}
-        slotMinTime="06:00:00"
-        slotMaxTime="22:00:00"
-        allDayText="Muistiot"
-        eventTimeFormat={{ hour: 'numeric', minute: '2-digit' }}
-        eventDisplay="block"
-        selectable
-        editable
-        longPressDelay={300}
-        events={hae}
-        eventSourceFailure={(err) => setVirhe(virheteksti(err))}
-        dateClick={(i) => uusi(i.allDay ? klo8(i.date) : i.date)}
-        select={(i) => {
-          // Yhden ruudun valinta tulee jo dateClickinä
-          if (!i.allDay && i.end.getTime() - i.start.getTime() > 30 * 60 * 1000) uusi(i.start, i.end)
-        }}
-        eventClick={({ event }) => {
-          const { huolto, muistiinpano } = event.extendedProps as { huolto?: Huoltoaika; muistiinpano?: Muistiinpano }
-          if (huolto) setMuokattava({ tyyppi: 'huolto', huolto })
-          else if (muistiinpano) setMuokattava({ tyyppi: 'muistiinpano', muistiinpano })
-        }}
-        eventDrop={siirretty}
-        eventResize={siirretty}
-      />
-      {muokattava && (
-        <Merkinta
-          kohde={muokattava}
-          onSulje={() => setMuokattava(null)}
-          onValmis={(pvm) => {
-            setMuokattava(null)
-            if (pvm && muokattava.tyyppi === 'uusi') ref.current?.getApi().gotoDate(paivaKentta(pvm))
-            paivita()
+    <div className="h-tyotila">
+      <section className="h-kalenteri" aria-label="Työkalenteri">
+        <div className="h-ylarivi h-kalenteri-yla">
+          <ul className="h-selite" aria-label="Värien selitykset">
+            {Object.entries(TILAT).map(([tila, nimi]) => <li key={tila} className={`h-tila-${tila}`}><i />{nimi}</li>)}
+            <li className="h-muistiinpano"><i />Muistiinpano</li>
+          </ul>
+          <button type="button" className="h-nappi" onClick={() => uusi(klo8(paivalista ? paiva : new Date()))}><Ikoni nimi="plus" koko={18} />Lisää merkintä</button>
+        </div>
+        {kapea && (
+          <div className="h-valinta" role="group" aria-label="Näkymä">
+            <button type="button" aria-pressed={lista} onClick={() => setLista(true)}>Päivän työt</button>
+            <button type="button" aria-pressed={!lista} onClick={() => setLista(false)}>Koko kalenteri</button>
+          </div>
+        )}
+        {virhe && <p className="h-virhe" role="alert">{virhe}</p>}
+        {paivalista ? <Paivalista paiva={paiva} versio={versio} onPaiva={setPaiva} onAvaa={setMuokattava} /> : <FullCalendar
+          ref={ref}
+          plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
+          locale={fiLocale}
+          initialView="dayGridMonth"
+          headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' }}
+          buttonText={{ list: 'Lista' }}
+          height="auto"
+          nowIndicator
+          navLinks
+          dayMaxEvents={4}
+          slotMinTime="06:00:00"
+          slotMaxTime="22:00:00"
+          allDayText="Muistiot"
+          eventTimeFormat={{ hour: 'numeric', minute: '2-digit' }}
+          eventDisplay="block"
+          selectable
+          editable
+          longPressDelay={300}
+          events={hae}
+          eventSourceFailure={(err) => setVirhe(virheteksti(err))}
+          dateClick={(i) => uusi(i.allDay ? klo8(i.date) : i.date)}
+          select={(i) => {
+            // Yhden ruudun valinta tulee jo dateClickinä
+            if (!i.allDay && i.end.getTime() - i.start.getTime() > 30 * 60 * 1000) uusi(i.start, i.end)
           }}
-        />
-      )}
-    </section>
+          eventClick={({ event }) => {
+            const { huolto, muistiinpano } = event.extendedProps as { huolto?: Huoltoaika; muistiinpano?: Muistiinpano }
+            if (huolto) setMuokattava({ tyyppi: 'huolto', huolto })
+            else if (muistiinpano) setMuokattava({ tyyppi: 'muistiinpano', muistiinpano })
+          }}
+          eventDrop={siirretty}
+          eventResize={siirretty}
+          eventContent={({ event, view, timeText }) => {
+            const { huolto } = event.extendedProps as { huolto?: Huoltoaika }
+            if (!huolto || !view.type.startsWith('timeGrid')) return true
+            return (
+              <div className="h-tapahtuma">
+                <span>{timeText}</span>
+                <strong>{[huolto.rekisterinumero, huolto.asiakas].filter(Boolean).join(' · ')}</strong>
+                <span>{huolto.tyo}</span>
+              </div>
+            )
+          }}
+        />}
+        {muokattava && (
+          <Merkinta
+            kohde={muokattava}
+            onSulje={() => setMuokattava(null)}
+            onValmis={(pvm) => {
+              setMuokattava(null)
+              if (pvm && muokattava.tyyppi === 'uusi') {
+                setPaiva(new Date(pvm.getFullYear(), pvm.getMonth(), pvm.getDate()))
+                ref.current?.getApi().gotoDate(paivaKentta(pvm))
+              }
+              paivita()
+            }}
+          />
+        )}
+      </section>
+      <AutoPaneeli onAvaa={onAvaaAuto} />
+    </div>
   )
 }

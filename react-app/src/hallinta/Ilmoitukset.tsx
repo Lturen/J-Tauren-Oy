@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import * as aani from './aani.ts'
+import Ikoni from './Ikoni.tsx'
 import { useTapahtumat } from './tapahtumat.ts'
 
 type Ilmoitus = { id: number; teksti: string }
@@ -33,11 +34,8 @@ export default function Ilmoitukset() {
 
   return (
     <>
-      <button type="button" className="h-kello" aria-pressed={paalla} aria-label="Ääni uusista huoltoajoista" title={paalla ? 'Ääni on päällä' : 'Ääni on pois'} onClick={vaihda}>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0" />
-          {!paalla && <path d="M3 3l18 18" />}
-        </svg>
+      <button type="button" className="h-ikoninappi" aria-pressed={paalla} aria-label="Ääni uusista huoltoajoista" title={paalla ? 'Ääni on päällä' : 'Ääni on pois'} onClick={vaihda}>
+        <Ikoni nimi={paalla ? 'kello' : 'kello-pois'} />
       </button>
       <div className="h-ilmoitukset" role="status">
         {paalla && !sallittu && <p className="h-vihje">Napauta sivua kerran, niin ääni uusista huoltoajoista kuuluu.</p>}
