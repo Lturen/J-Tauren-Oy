@@ -5,16 +5,17 @@ import { SESSION_COOKIE, SESSION_MS, createCode, createSession, findSession, has
 import { createAutot } from './autot.ts'
 import { HttpError, onKoodi, parse, type Res } from './http.ts'
 import type { CodeMailer } from './mail.ts'
+import type { Tapahtumat } from './tapahtumat.ts'
 import {
   huoltoaikaSchema, kayttajaMuutosSchema, kirjautuminenSchema, koodiSchema, muistiinpanoSchema, salasananVaihtoSchema, uusiKayttajaSchema, valiSchema,
 } from './validation.ts'
 
-type Options = { prisma: PrismaClient; mailer: CodeMailer; liiteKansio: string; allowedOrigins: string[]; secureCookies: boolean; loginLimitMax?: number }
+type Options = { prisma: PrismaClient; mailer: CodeMailer; tapahtumat: Tapahtumat; liiteKansio: string; allowedOrigins: string[]; secureCookies: boolean; loginLimitMax?: number }
 
 const julkinen = ({ id, nimi, email, rooli, aktiivinen }: Kayttaja) => ({ id, nimi, email, rooli, aktiivinen })
 const paivaTekstina = <T extends { paiva: Date }>(m: T) => ({ ...m, paiva: m.paiva.toISOString().slice(0, 10) })
 
-export function createHallinta({ prisma, mailer, liiteKansio, allowedOrigins, secureCookies, loginLimitMax = 10 }: Options) {
+export function createHallinta({ prisma, mailer, tapahtumat, liiteKansio, allowedOrigins, secureCookies, loginLimitMax = 10 }: Options) {
   const router = Router()
   const cookie: CookieOptions = { httpOnly: true, secure: secureCookies, sameSite: 'strict', path: '/api/hallinta' }
 
@@ -94,6 +95,20 @@ export function createHallinta({ prisma, mailer, liiteKansio, allowedOrigins, se
     res.json({ ok: true })
   })
 
+  // --- Reaaliaikaiset päivitykset ---
+
+  router.get('/tapahtumat', (req, res: Res) => tapahtumat.avaa(res))
+
+  // Onnistuneesta muutoksesta kerrotaan kaikille, joilla hallinta on auki
+  router.use(['/huoltoajat', '/muistiinpanot', '/autot', '/liitteet'], (req: Request, res: Res, next: NextFunction) => {
+    if (req.method !== 'GET') {
+      res.on('finish', () => {
+        if (res.statusCode < 300) tapahtumat.laheta({ uusiHuolto: res.locals.uusiHuolto }, res.locals.istuntoId)
+      })
+    }
+    next()
+  })
+
   // --- Kalenteri ---
 
   router.get('/kalenteri', async (req, res) => {
@@ -122,7 +137,9 @@ export function createHallinta({ prisma, mailer, liiteKansio, allowedOrigins, se
   router.post('/huoltoajat', async (req, res: Res) => {
     const { salliPaallekkain, ...data } = parse(huoltoaikaSchema, req.body)
     if (await paallekkain(res, data, salliPaallekkain)) return
-    res.status(201).json(await prisma.huoltoaika.create({ data: { ...data, luojaId: res.locals.kayttaja.id } }))
+    const huolto = await prisma.huoltoaika.create({ data: { ...data, luojaId: res.locals.kayttaja.id } })
+    res.locals.uusiHuolto = { nimi: res.locals.kayttaja.nimi, alku: huolto.alku }
+    res.status(201).json(huolto)
   })
 
   router.put('/huoltoajat/:id', async (req, res) => {

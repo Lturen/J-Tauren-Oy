@@ -2,7 +2,7 @@ import type { Kayttaja } from '@prisma/client'
 import type { Response } from 'express'
 import type { ZodType } from 'zod'
 
-export type Res = Response<unknown, { kayttaja: Kayttaja; istuntoId: string }>
+export type Res = Response<unknown, { kayttaja: Kayttaja; istuntoId: string; uusiHuolto?: { nimi: string; alku: Date } }>
 
 export class HttpError extends Error {
   status: number

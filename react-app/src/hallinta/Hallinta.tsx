@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { img } from '../data.js'
 import { ApiError, ISTUNTO_PAATTYI, api, virheteksti, type Kayttaja } from './api.ts'
 import Autot from './Autot.tsx'
+import Ilmoitukset from './Ilmoitukset.tsx'
 import Kalenteri from './Kalenteri.tsx'
 import Kayttajat from './Kayttajat.tsx'
 import Oma from './Oma.tsx'
@@ -64,6 +65,7 @@ export default function Hallinta() {
         </nav>
         <div className="h-kuka">
           <span>{kayttaja.nimi}</span>
+          <Ilmoitukset />
           <button type="button" onClick={ulos}>Kirjaudu ulos</button>
         </div>
       </div>

@@ -9,6 +9,7 @@ import type { EventDropArg, EventInput, EventSourceFuncArg } from '@fullcalendar
 import type { EventResizeDoneArg } from '@fullcalendar/interaction'
 import { api, virheteksti, type Huoltoaika, type Muistiinpano } from './api.ts'
 import { TILAT, paivaKentta, tallennaHuolto } from './apu.ts'
+import { useMuuttui } from './tapahtumat.ts'
 import Merkinta, { type Muokattava } from './Merkinta.tsx'
 
 type Vastaus = { huoltoajat: Huoltoaika[]; muistiinpanot: Muistiinpano[] }
@@ -37,6 +38,7 @@ export default function Kalenteri() {
   }, [])
 
   const paivita = () => ref.current?.getApi().refetchEvents()
+  useMuuttui(paivita)
 
   const siirretty = async ({ event, revert }: EventDropArg | EventResizeDoneArg) => {
     const { huolto, muistiinpano } = event.extendedProps as { huolto?: Huoltoaika; muistiinpano?: Muistiinpano }

@@ -34,6 +34,7 @@ Express 5 + Prisma 7 + PostgreSQL, TypeScript ajetaan suoraan Node 24:llä ilman
 - Kalenteri (`react-app/src/hallinta/`, TSX, FullCalendar 6): huoltoajat, muistiinpanot, raahaus, varoitus päällekkäisyydestä.
 - Autorekisteri (välilehti Autot, `api/src/autot.ts`, `Autot.tsx`, `AutoValinta.tsx`): pääavain on rekisterinumero, joka tallennetaan aina muodossa ABC-123, ja lisäksi yksi vapaa tekstikenttä. Varaukseen valitaan auto haettavasta listasta (ei pakollinen). Kaikki adminit lisäävät ja muokkaavat, vain superadmin poistaa. Autoa, jolla on huoltoaikoja, ei voi poistaa.
 - Liitteet autolle: JPG/PNG/WebP/PDF, enintään 10 Mt. Tiedostot ovat kansiossa `LIITE_KANSIO` (palvelimella taltio `jtauren_liitteet`, paikallisesti `api/liitteet`, ei gitissä) ja näkyvät vain kirjautuneille. Selain pienentää kuvat. Poistaa voi lisääjä tai superadmin.
+- Reaaliaikaisuus (`api/src/tapahtumat.ts`, `react-app/src/hallinta/tapahtumat.ts`, `aani.ts`, `Ilmoitukset.tsx`): Server-Sent Events, `GET /api/hallinta/tapahtumat`. Jokainen onnistunut muutos päivittää muiden avoimet näkymät. Vain uusi huoltoaika näyttää ilmoituksen ja kilahtaa, ei samalla laitteella. Viestissä ei ole asiakastietoja. Yhteydet ovat muistissa, joten API:a ajetaan yhtenä prosessina. Kellopainike mykistää laitekohtaisesti.
 - `POST /api/contact` (oma lomake-API) on tallessa mutta **pois käytöstä**. Lomakkeet käyttävät Formspreeta; oma API kytketään Actions-muuttujalla `CONTACT_URL`.
 
 ### 4. Palvelin – `palvelin/`
@@ -61,7 +62,7 @@ Push `main`iin: testit → sivusto GitHub Pagesiin ja API palvelimelle. Push `de
 - Julkaisuun (`main`) kysytään aina lupa. Ohjeet yksinkertaisesti ja vaihe kerrallaan, suomeksi.
 
 ## Tila (17.12.2026)
-Autorekisteri ja liitteet ovat valmiina `developer`issa ja odottavat käyttäjän julkaisua. Muu yllä oleva on julkaistu.
+Autorekisteri ja liitteet on pushattu `main`iin. Reaaliaikaiset ilmoitukset ovat valmiina `developer`issa ja odottavat käyttäjän julkaisua. Muu yllä oleva on julkaistu.
 
 ### Avoinna
 - Tietosuojaseloste (`react-app/src/pages/Tietosuoja.jsx`, Clauden kirjoittama): säilytysajat (yhteydenotot 2 v, kalenteri 3 v) ovat ehdotuksia eikä poisto ole automaattinen. Formspreen siirtoperuste EU:n ulkopuolelle on varmistamatta, samoin yrityksen muut palvelut (esim. laskutus) ja Hetznerin DPA.

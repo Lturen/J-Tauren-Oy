@@ -10,6 +10,7 @@ import { createApp } from '../src/app.ts'
 import { hashPassword } from '../src/auth.ts'
 import { createPrisma } from '../src/db.ts'
 import { createHallinta } from '../src/hallinta.ts'
+import { createTapahtumat } from '../src/tapahtumat.ts'
 import { rekisterinumeroMuoto } from '../src/validation.ts'
 
 const url = process.env.TEST_DATABASE_URL
@@ -38,20 +39,37 @@ after(() => {
 })
 
 async function setup(t: { after(fn: () => void): void }, loginLimitMax = 100) {
+  const tapahtumat = createTapahtumat(prisma, 100)
   const app = createApp({
     allowedOrigins: [ORIGIN],
     repository: { create: async () => ({ id: '1' }), setEmailStatus: async () => {} },
     mailer: { send: async () => {} },
-    hallinta: createHallinta({ prisma, liiteKansio, mailer: { sendCode: async (_, k) => void (koodi = k) }, allowedOrigins: [ORIGIN], secureCookies: true, loginLimitMax }),
+    hallinta: createHallinta({ prisma, tapahtumat, liiteKansio, mailer: { sendCode: async (_, k) => void (koodi = k) }, allowedOrigins: [ORIGIN], secureCookies: true, loginLimitMax }),
   })
   const server = app.listen(0)
-  t.after(() => void server.close())
+  t.after(() => { server.close(); tapahtumat.sulje() })
   await new Promise((resolve) => server.once('listening', resolve))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/hallinta`
 
   const client = () => {
     let cookie = ''
-    return async (method: string, path: string, body?: unknown, origin = ORIGIN) => {
+    // Avaa tapahtumayhteyden ja kerää muutosviestit
+    const kuuntele = async () => {
+      const res = await fetch(`${base}/tapahtumat`, { headers: { Cookie: cookie } })
+      assert.equal(res.status, 200)
+      assert.match(res.headers.get('content-type')!, /text\/event-stream/)
+      const viestit: any[] = []
+      const loppui = (async () => {
+        let puskuri = ''
+        for await (const pala of res.body!.pipeThrough(new TextDecoderStream())) {
+          const osat = (puskuri + pala).split('\n\n')
+          puskuri = osat.pop()!
+          for (const osa of osat) if (osa.startsWith('event: muutos')) viestit.push(JSON.parse(osa.split('data: ')[1]))
+        }
+      })().catch(() => {})
+      return { viestit, loppui }
+    }
+    const kutsu = async (method: string, path: string, body?: unknown, origin = ORIGIN) => {
       const res = await fetch(base + path, {
         method,
         headers: { ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), Origin: origin, Cookie: cookie },
@@ -63,6 +81,7 @@ async function setup(t: { after(fn: () => void): void }, loginLimitMax = 100) {
       const json = res.headers.get('content-type')?.includes('json')
       return { status: res.status, set, headers: res.headers, data, body: (json ? JSON.parse(data.toString()) : null) as any }
     }
+    return Object.assign(kutsu, { kuuntele })
   }
   const login = async (email = 'super@example.com', salasana = SALASANA) => {
     const call = client()
@@ -286,4 +305,31 @@ test('liitteet: kuva ja PDF, oikeudet, tyypit ja poisto', opts, async (t) => {
   // Auton poisto vie liitteet myös levyltä
   assert.equal((await sup('DELETE', '/autot/LII-1')).status, 200)
   assert.equal(readdirSync(liiteKansio).length, 0)
+})
+
+test('uudesta huoltoajasta kerrotaan heti muille laitteille', opts, async (t) => {
+  const { client, login } = await setup(t)
+  assert.equal((await client()('GET', '/tapahtumat')).status, 401)
+  const [tekija, muu] = [await login(tunnus.email, tunnus.salasana), await login(tunnus.email, tunnus.salasana)]
+  const [oma, toinen] = [await tekija.kuuntele(), await muu.kuuntele()]
+  const odota = () => new Promise((r) => setTimeout(r, 50))
+  const aika = { ...huolto, rekisterinumero: null, alku: '2031-03-01T08:00:00.000Z', loppu: '2031-03-01T09:00:00.000Z' }
+
+  const uusi = await tekija('POST', '/huoltoajat', aika)
+  assert.equal(uusi.status, 201)
+  await odota()
+  const uusiHuolto = { nimi: 'Super', alku: aika.alku } // ei asiakkaan tietoja
+  assert.deepEqual(toinen.viestit, [{ uusiHuolto, oma: false }])
+  assert.deepEqual(oma.viestit, [{ uusiHuolto, oma: true }])
+
+  // Hylätystä tallennuksesta ei kerrota, muokkaus ja poisto kerrotaan ilman uutta huoltoa
+  assert.equal((await tekija('POST', '/huoltoajat', aika)).status, 409)
+  assert.equal((await tekija('PUT', `/huoltoajat/${uusi.body.id}`, { ...aika, tyo: 'Jarrut' })).status, 200)
+  assert.equal((await tekija('DELETE', `/huoltoajat/${uusi.body.id}`)).status, 200)
+  await odota()
+  assert.deepEqual(toinen.viestit.slice(1), [{ oma: false }, { oma: false }])
+
+  // Uloskirjautuminen katkaisee yhteyden
+  await muu('POST', '/ulos')
+  await toinen.loppui
 })

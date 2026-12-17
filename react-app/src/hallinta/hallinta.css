@@ -166,3 +166,11 @@
   .h-autot button { grid-template-columns: 1fr auto; }
   .h-autot-tieto { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Ilmoitukset uusista huoltoajoista */
+.h-kuka .h-kello { display: grid; place-items: center; padding: 10px; border: 0; }
+.h-ilmoitukset { position: fixed; right: 16px; bottom: 16px; z-index: 20; display: grid; gap: 8px; max-width: min(380px, calc(100vw - 32px)); }
+.h-ilmoitukset p { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 8px 12px 16px; border-radius: 8px;
+  background: #1b5e2e; color: #fff; font-weight: 600; box-shadow: 0 4px 16px rgb(0 0 0 / .25); }
+.h-ilmoitukset .h-vihje { padding: 12px 16px; background: #fff; color: var(--h-teksti); border: 1px solid var(--h-reuna); font-weight: 400; }
+.h-ilmoitukset button { flex: none; border: 0; }

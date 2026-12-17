@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { api, autoPolku, liiteUrl, virheteksti, type Auto, type AutoRivi, type AutoTiedot, type Kayttaja, type Levytila, type Liite } from './api.ts'
 import { TILAT, koko, suodataAutot, valmisteleLiite } from './apu.ts'
+import { useMuuttui } from './tapahtumat.ts'
 
 const pvm = (iso: string) => new Date(iso).toLocaleDateString('fi-FI')
 
@@ -11,10 +12,12 @@ export default function Autot({ kayttaja }: { kayttaja: Kayttaja }) {
   // null = lista, '' = uusi auto, muuten avatun auton rekisterinumero
   const [avattu, setAvattu] = useState<string | null>(null)
 
-  useEffect(() => {
+  const haeLista = useCallback(() => {
     if (avattu !== null) return
     api<{ autot: AutoRivi[]; tila: Levytila }>('GET', '/autot').then((v) => { setLista(v); setVirhe('') }, (err) => setVirhe(virheteksti(err)))
   }, [avattu])
+  useEffect(haeLista, [haeLista])
+  useMuuttui(haeLista)
 
   if (avattu !== null) return <AutoSivu rek={avattu} kayttaja={kayttaja} onAvaa={setAvattu} onSulje={() => setAvattu(null)} />
 
@@ -64,6 +67,7 @@ function AutoSivu({ rek, kayttaja, onAvaa, onSulje }: SivuProps) {
     }
   }, [rek])
   useEffect(() => { hae() }, [hae])
+  useMuuttui(hae)
 
   const tallenna = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()

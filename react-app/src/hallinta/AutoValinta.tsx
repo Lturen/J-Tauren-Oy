@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { api, virheteksti, type Auto, type AutoRivi } from './api.ts'
 import { suodataAutot } from './apu.ts'
+import { useMuuttui } from './tapahtumat.ts'
 
 type Props = { arvo: string | null; onValitse: (rekisterinumero: string | null) => void; onKesken: (kesken: boolean) => void }
 
@@ -15,9 +16,9 @@ export default function AutoValinta({ arvo, onValitse, onKesken }: Props) {
   const [virhe, setVirhe] = useState('')
   const [tallentaa, setTallentaa] = useState(false)
 
-  useEffect(() => {
-    api<{ autot: AutoRivi[] }>('GET', '/autot').then((v) => setAutot(v.autot), (err) => setVirhe(virheteksti(err)))
-  }, [])
+  const hae = () => { api<{ autot: AutoRivi[] }>('GET', '/autot').then((v) => setAutot(v.autot), (err) => setVirhe(virheteksti(err))) }
+  useEffect(hae, [])
+  useMuuttui(hae)
 
   const osumat = suodataAutot(autot ?? [], haku)
   const valittu = autot?.find((a) => a.rekisterinumero === arvo)
