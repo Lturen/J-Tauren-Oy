@@ -6,6 +6,7 @@ const kaksi = (n: number) => String(n).padStart(2, '0')
 
 // Paikallinen aika lomakekenttien muodossa (toISOString antaisi UTC-ajan)
 export const paivaKentta = (d: Date) => `${d.getFullYear()}-${kaksi(d.getMonth() + 1)}-${kaksi(d.getDate())}`
+export const siirraPaivia = (d: Date, paivia: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + paivia)
 export const aikaKentta = (d: Date) => `${kaksi(d.getHours())}:${kaksi(d.getMinutes())}`
 
 const klo = (iso: string) => new Date(iso).toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' })

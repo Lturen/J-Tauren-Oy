@@ -6,9 +6,10 @@ import { useTapahtumat } from './tapahtumat.ts'
 type Ilmoitus = { id: number; teksti: string }
 let seuraava = 1
 
-const aika = (iso: string) => {
+const aika = (iso: string, kokoPaiva: boolean) => {
   const d = new Date(iso)
-  return `${d.toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric' })} klo ${d.toLocaleTimeString('fi-FI', { hour: 'numeric', minute: '2-digit' })}`
+  const pvm = d.toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric' })
+  return kokoPaiva ? pvm : `${pvm} klo ${d.toLocaleTimeString('fi-FI', { hour: 'numeric', minute: '2-digit' })}`
 }
 
 // Kellopainike ja ilmoitukset muiden lisäämistä huoltoajoista
@@ -21,7 +22,7 @@ export default function Ilmoitukset() {
 
   useTapahtumat(({ uusiHuolto, oma }) => {
     if (!uusiHuolto || oma) return
-    const uusi = { id: seuraava++, teksti: `${uusiHuolto.nimi} lisäsi huoltoajan: ${aika(uusiHuolto.alku)}` }
+    const uusi = { id: seuraava++, teksti: `${uusiHuolto.nimi} lisäsi ${uusiHuolto.kokoPaiva ? 'keikan' : 'huoltoajan'}: ${aika(uusiHuolto.alku, uusiHuolto.kokoPaiva)}` }
     setIlmoitukset((v) => [...v, uusi].slice(-3))
     if (paalla) aani.kilahda()
   })

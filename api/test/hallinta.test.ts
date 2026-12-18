@@ -307,6 +307,25 @@ test('liitteet: kuva ja PDF, oikeudet, tyypit ja poisto', opts, async (t) => {
   assert.equal(readdirSync(liiteKansio).length, 0)
 })
 
+test('keikka ilman kellonaikaa ei aiheuta päällekkäisyyttä', opts, async (t) => {
+  const { login } = await setup(t)
+  const call = await login(tunnus.email, tunnus.salasana)
+  const keikka = { ...huolto, rekisterinumero: null, kokoPaiva: true, alku: '2032-03-01T22:00:00.000Z', loppu: '2032-03-03T22:00:00.000Z' }
+  const aika = { ...keikka, kokoPaiva: false, alku: '2032-03-02T08:00:00.000Z', loppu: '2032-03-02T09:00:00.000Z' }
+
+  assert.equal((await call('POST', '/huoltoajat', aika)).status, 201)
+  const uusi = await call('POST', '/huoltoajat', keikka)
+  assert.equal(uusi.status, 201)
+  assert.equal(uusi.body.kokoPaiva, true)
+  assert.equal((await call('POST', '/huoltoajat', { ...keikka, asiakas: ' ' })).status, 400) // nimi on aina pakollinen
+
+  // Keikka ei estä kellonajallista varausta, mutta toinen kellonajallinen varoittaa vain toisesta
+  assert.equal((await call('POST', '/huoltoajat', { ...aika, alku: '2032-03-02T10:00:00.000Z', loppu: '2032-03-02T11:00:00.000Z' })).status, 201)
+  assert.equal((await call('POST', '/huoltoajat', aika)).body.paallekkaiset.length, 1)
+  // Kun keikalle annetaan kellonaika, päällekkäisyys tarkistetaan
+  assert.equal((await call('PUT', `/huoltoajat/${uusi.body.id}`, aika)).status, 409)
+})
+
 test('uudesta huoltoajasta kerrotaan heti muille laitteille', opts, async (t) => {
   const { client, login } = await setup(t)
   assert.equal((await client()('GET', '/tapahtumat')).status, 401)
@@ -318,7 +337,7 @@ test('uudesta huoltoajasta kerrotaan heti muille laitteille', opts, async (t) =>
   const uusi = await tekija('POST', '/huoltoajat', aika)
   assert.equal(uusi.status, 201)
   await odota()
-  const uusiHuolto = { nimi: 'Super', alku: aika.alku } // ei asiakkaan tietoja
+  const uusiHuolto = { nimi: 'Super', alku: aika.alku, kokoPaiva: false } // ei asiakkaan tietoja
   assert.deepEqual(toinen.viestit, [{ uusiHuolto, oma: false }])
   assert.deepEqual(oma.viestit, [{ uusiHuolto, oma: true }])
 

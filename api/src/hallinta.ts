@@ -122,10 +122,11 @@ export function createHallinta({ prisma, mailer, tapahtumat, liiteKansio, allowe
   })
 
   // Palauttaa true ja vastaa 409, jos aika menee päällekkäin eikä käyttäjä ole hyväksynyt sitä
-  async function paallekkain(res: Response, aika: { alku: Date; loppu: Date; tila: string }, salli: boolean, omaId?: string) {
-    if (salli || aika.tila === 'PERUTTU') return false
+  async function paallekkain(res: Response, aika: { alku: Date; loppu: Date; kokoPaiva: boolean; tila: string }, salli: boolean, omaId?: string) {
+    // Keikalla ei ole kellonaikaa, joten se ei mene minkään kanssa päällekkäin
+    if (salli || aika.kokoPaiva || aika.tila === 'PERUTTU') return false
     const muut = await prisma.huoltoaika.findMany({
-      where: { alku: { lt: aika.loppu }, loppu: { gt: aika.alku }, tila: { not: 'PERUTTU' }, id: { not: omaId } },
+      where: { alku: { lt: aika.loppu }, loppu: { gt: aika.alku }, kokoPaiva: false, tila: { not: 'PERUTTU' }, id: { not: omaId } },
       select: { id: true, alku: true, loppu: true, asiakas: true, tyo: true },
       orderBy: { alku: 'asc' },
     })
@@ -138,7 +139,7 @@ export function createHallinta({ prisma, mailer, tapahtumat, liiteKansio, allowe
     const { salliPaallekkain, ...data } = parse(huoltoaikaSchema, req.body)
     if (await paallekkain(res, data, salliPaallekkain)) return
     const huolto = await prisma.huoltoaika.create({ data: { ...data, luojaId: res.locals.kayttaja.id } })
-    res.locals.uusiHuolto = { nimi: res.locals.kayttaja.nimi, alku: huolto.alku }
+    res.locals.uusiHuolto = { nimi: res.locals.kayttaja.nimi, alku: huolto.alku, kokoPaiva: huolto.kokoPaiva }
     res.status(201).json(huolto)
   })
 

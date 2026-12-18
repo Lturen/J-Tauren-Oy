@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { API_URL } from '../data.js'
 import { api } from './api.ts'
 
-export type Muutos = { uusiHuolto?: { nimi: string; alku: string }; oma: boolean }
+export type Muutos = { uusiHuolto?: { nimi: string; alku: string; kokoPaiva: boolean }; oma: boolean }
 
 const MUUTTUI = 'hallinta:muuttui'
 const HILJAISUUS_MS = 60_000 // palvelimen syke tulee 25 s välein

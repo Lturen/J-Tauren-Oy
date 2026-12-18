@@ -32,6 +32,7 @@ Express 5 + Prisma 7 + PostgreSQL, TypeScript ajetaan suoraan Node 24:llä ilman
 - Kirjautuminen kaikille: salasana + 6-numeroinen koodi sähköpostiin (10 min, 5 yritystä). Istunto 7 pv evästeessä, joka toimii vain osoitteessa `api.jtauren.com`.
 - Roolit: SUPERADMIN (2 kpl, luodaan palvelimella komennolla `luo:superadmin`) lisää admineja; ADMIN käyttää vain kalenteria.
 - Kalenteri (`react-app/src/hallinta/`, TSX, FullCalendar 6): huoltoajat, muistiinpanot, raahaus, varoitus päällekkäisyydestä.
+- Keikka ilman kellonaikaa: `Huoltoaika.kokoPaiva`, yksi tai useampi päivä. `loppu` on viimeistä päivää seuraava keskiyö (Suomen aikaa). Ei päällekkäisyysvaroitusta. Asiakkaan nimi on aina pakollinen. Kellonajallista varausta ei voi raahata koko päivän riville, mutta keikan voi raahata tunneille.
 - Autorekisteri (välilehti Autot, `api/src/autot.ts`, `Autot.tsx`, `AutoValinta.tsx`): pääavain on rekisterinumero, joka tallennetaan aina muodossa ABC-123, ja lisäksi yksi vapaa tekstikenttä. Varaukseen valitaan auto haettavasta listasta (ei pakollinen). Kaikki adminit lisäävät ja muokkaavat, vain superadmin poistaa. Autoa, jolla on huoltoaikoja, ei voi poistaa.
 - Liitteet autolle: JPG/PNG/WebP/PDF, enintään 10 Mt. Tiedostot ovat kansiossa `LIITE_KANSIO` (palvelimella taltio `jtauren_liitteet`, paikallisesti `api/liitteet`, ei gitissä) ja näkyvät vain kirjautuneille. Selain pienentää kuvat. Poistaa voi lisääjä tai superadmin.
 - Reaaliaikaisuus (`api/src/tapahtumat.ts`, `react-app/src/hallinta/tapahtumat.ts`, `aani.ts`, `Ilmoitukset.tsx`): Server-Sent Events, `GET /api/hallinta/tapahtumat`. Jokainen onnistunut muutos päivittää muiden avoimet näkymät. Vain uusi huoltoaika näyttää ilmoituksen ja kilahtaa, ei samalla laitteella. Viestissä ei ole asiakastietoja. Yhteydet ovat muistissa, joten API:a ajetaan yhtenä prosessina. Kellopainike mykistää laitekohtaisesti.
@@ -63,8 +64,8 @@ Push `main`iin: testit → sivusto GitHub Pagesiin ja API palvelimelle. Push `de
 - Tekstiviestimuistutuksia ei tehdä. Tietosuojaselostetta ei muuteta autorekisterin tai liitteiden takia.
 - Julkaisuun (`main`) kysytään aina lupa. Ohjeet yksinkertaisesti ja vaihe kerrallaan, suomeksi.
 
-## Tila (17.12.2026)
-Autorekisteri, liitteet ja reaaliaikaiset ilmoitukset on pushattu `main`iin. Hallinnan uusi ulkoasu on valmiina `developer`issa ja odottaa käyttäjän julkaisua. Muu yllä oleva on julkaistu.
+## Tila (18.12.2026)
+Autorekisteri, liitteet, ilmoitukset ja hallinnan uusi ulkoasu on pushattu `main`iin. Keikka ilman kellonaikaa on valmiina `developer`issa ja odottaa käyttäjän julkaisua. Muu yllä oleva on julkaistu.
 
 ### Avoinna
 - Tietosuojaseloste (`react-app/src/pages/Tietosuoja.jsx`, Clauden kirjoittama): säilytysajat (yhteydenotot 2 v, kalenteri 3 v) ovat ehdotuksia eikä poisto ole automaattinen. Formspreen siirtoperuste EU:n ulkopuolelle on varmistamatta, samoin yrityksen muut palvelut (esim. laskutus) ja Hetznerin DPA.

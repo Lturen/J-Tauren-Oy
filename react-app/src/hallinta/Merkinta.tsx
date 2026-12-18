@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, virheteksti, type Huoltoaika, type Muistiinpano, type Tila } from './api.ts'
 import AutoValinta from './AutoValinta.tsx'
-import { TILAT, aikaKentta, paivaKentta, tallennaHuolto } from './apu.ts'
+import { TILAT, aikaKentta, paivaKentta, siirraPaivia, tallennaHuolto } from './apu.ts'
 
 export type Muokattava =
-  | { tyyppi: 'uusi'; alku: Date; loppu: Date }
+  | { tyyppi: 'uusi'; alku: Date; loppu: Date; kokoPaiva: boolean }
   | { tyyppi: 'huolto'; huolto: Huoltoaika }
   | { tyyppi: 'muistiinpano'; muistiinpano: Muistiinpano }
 
@@ -29,6 +29,9 @@ export default function Merkinta({ kohde, onSulje, onValmis }: Props) {
   const m = kohde.tyyppi === 'muistiinpano' ? kohde.muistiinpano : undefined
   const alku = kohde.tyyppi === 'uusi' ? kohde.alku : new Date(h?.alku ?? `${m!.paiva}T08:00`)
   const loppu = kohde.tyyppi === 'uusi' ? kohde.loppu : new Date(h?.loppu ?? alku)
+  const [kokoPaiva, setKokoPaiva] = useState(kohde.tyyppi === 'uusi' ? kohde.kokoPaiva : !!h?.kokoPaiva)
+  // Keikan loppu on viimeistä päivää seuraava keskiyö, mutta lomakkeella näytetään viimeinen päivä
+  const loppupaiva = paivaKentta(h?.kokoPaiva ? siirraPaivia(loppu, -1) : loppu)
   const luoja = h?.luoja ?? m?.luoja
 
   const suorita = async (tyo: () => Promise<Date | undefined | false>) => {
@@ -54,11 +57,11 @@ export default function Merkinta({ kohde, onSulje, onValmis }: Props) {
         return pvm
       }
       if (autoKesken) throw new Error('Tallenna tai peruuta ensin uusi auto.')
-      const a = new Date(`${f.paiva}T${f.alku}`)
-      const l = new Date(`${f.loppupaiva}T${f.loppu}`)
-      if (l <= a) throw new Error('Loppuajan pitää olla alkuajan jälkeen.')
+      const a = new Date(`${f.paiva}T${kokoPaiva ? '00:00' : f.alku}`)
+      const l = kokoPaiva ? siirraPaivia(new Date(`${f.loppupaiva}T00:00`), 1) : new Date(`${f.loppupaiva}T${f.loppu}`)
+      if (l <= a) throw new Error(kokoPaiva ? 'Viimeinen päivä ei voi olla ennen alkupäivää.' : 'Loppuajan pitää olla alkuajan jälkeen.')
       const ok = await tallennaHuolto({
-        alku: a.toISOString(), loppu: l.toISOString(), asiakas: f.asiakas, puhelin: f.puhelin,
+        alku: a.toISOString(), loppu: l.toISOString(), kokoPaiva, asiakas: f.asiakas, puhelin: f.puhelin,
         rekisterinumero: auto, tyo: f.tyo, lisatiedot: f.lisatiedot, tila: f.tila as Tila,
       }, h?.id)
       return ok && pvm
@@ -66,14 +69,14 @@ export default function Merkinta({ kohde, onSulje, onValmis }: Props) {
   }
 
   const poista = () => {
-    if (!window.confirm(`Poistetaanko ${h ? `huoltoaika (${h.asiakas})` : `muistiinpano "${m?.otsikko}"`} pysyvästi?`)) return
+    if (!window.confirm(`Poistetaanko ${h ? `${h.kokoPaiva ? 'keikka' : 'huoltoaika'} (${h.asiakas})` : `muistiinpano "${m?.otsikko}"`} pysyvästi?`)) return
     suorita(async () => {
       await api('DELETE', h ? `/huoltoajat/${h.id}` : `/muistiinpanot/${m!.id}`)
       return undefined
     })
   }
 
-  const otsikko = uusi ? 'Uusi merkintä' : h ? 'Huoltoaika' : 'Muistiinpano'
+  const otsikko = uusi ? 'Uusi merkintä' : h ? (h.kokoPaiva ? 'Keikka' : 'Huoltoaika') : 'Muistiinpano'
 
   return (
     <dialog ref={dialogi} className="h-dialogi" aria-labelledby="h-dialogi-otsikko" onCancel={(e) => { e.preventDefault(); onSulje() }}>
@@ -92,15 +95,16 @@ export default function Merkinta({ kohde, onSulje, onValmis }: Props) {
 
         {laji === 'huolto' ? (
           <div className="h-kentat" key="huolto">
+            <label className="h-levea h-ruutu"><input type="checkbox" checked={kokoPaiva} onChange={(e) => setKokoPaiva(e.target.checked)} />Ei kellonaikaa (keikka)</label>
             <label>Alkaa<input name="paiva" type="date" required defaultValue={paivaKentta(alku)}
               onChange={(e) => {
                 // Loppupäivä seuraa alkupäivää, jottei sitä tarvitse vaihtaa erikseen
                 const l = e.currentTarget.form!.elements.namedItem('loppupaiva') as HTMLInputElement
-                if (l.value < e.currentTarget.value || paivaKentta(alku) === paivaKentta(loppu)) l.value = e.currentTarget.value
+                if (l.value < e.currentTarget.value || paivaKentta(alku) === loppupaiva) l.value = e.currentTarget.value
               }} /></label>
-            <label>Klo<input name="alku" type="time" required defaultValue={aikaKentta(alku)} /></label>
-            <label>Päättyy<input name="loppupaiva" type="date" required defaultValue={paivaKentta(loppu)} /></label>
-            <label>Klo<input name="loppu" type="time" required defaultValue={aikaKentta(loppu)} /></label>
+            {!kokoPaiva && <label>Klo<input name="alku" type="time" required defaultValue={h?.kokoPaiva ? '08:00' : aikaKentta(alku)} /></label>}
+            <label>Päättyy<input name="loppupaiva" type="date" required defaultValue={loppupaiva} /></label>
+            {!kokoPaiva && <label>Klo<input name="loppu" type="time" required defaultValue={h?.kokoPaiva ? '09:00' : aikaKentta(loppu)} /></label>}
             <label className="h-levea">Työ<input name="tyo" required maxLength={200} defaultValue={h?.tyo} placeholder="esim. määräaikaishuolto" /></label>
             <label>Asiakas<input name="asiakas" required maxLength={100} defaultValue={h?.asiakas} /></label>
             <label>Puhelin<input name="puhelin" type="tel" maxLength={30} defaultValue={h?.puhelin ?? ''} /></label>

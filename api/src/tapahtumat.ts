@@ -2,7 +2,7 @@ import type { PrismaClient } from '@prisma/client'
 import type { Res } from './http.ts'
 
 // Asiakastietoja ei lähetetä: selain hakee ne itse, kun saa tiedon muutoksesta
-type Muutos = { uusiHuolto?: { nimi: string; alku: Date } }
+type Muutos = { uusiHuolto?: { nimi: string; alku: Date; kokoPaiva: boolean } }
 
 export type Tapahtumat = ReturnType<typeof createTapahtumat>
 

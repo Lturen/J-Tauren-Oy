@@ -50,6 +50,7 @@ export const huoltoaikaSchema = z
   .object({
     alku: z.iso.datetime('Tarkista alkuaika.').transform((v) => new Date(v)),
     loppu: z.iso.datetime('Tarkista loppuaika.').transform((v) => new Date(v)),
+    kokoPaiva: z.boolean().default(false),
     asiakas: pakollinen(100, 'Asiakas'),
     puhelin: valinnainen(30),
     rekisterinumero: valinnainen(20).transform((v) => (v && rekisterinumeroMuoto(v)) || null),

@@ -6,6 +6,7 @@ export type Tila = 'VARATTU' | 'TYON_ALLA' | 'VALMIS' | 'PERUTTU'
 export type HuoltoData = {
   alku: string
   loppu: string
+  kokoPaiva: boolean // keikka ilman kellonaikaa, loppu on viimeistä seuraavan päivän keskiyö
   asiakas: string
   puhelin: string | null
   rekisterinumero: string | null

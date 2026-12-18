@@ -8,7 +8,7 @@ import fiLocale from '@fullcalendar/core/locales/fi'
 import type { EventDropArg, EventInput, EventSourceFuncArg } from '@fullcalendar/core'
 import type { EventResizeDoneArg } from '@fullcalendar/interaction'
 import { api, haeKalenteri, virheteksti, type Huoltoaika, type Muistiinpano } from './api.ts'
-import { TILAT, paivaKentta, tallennaHuolto } from './apu.ts'
+import { TILAT, paivaKentta, siirraPaivia, tallennaHuolto } from './apu.ts'
 import AutoPaneeli from './AutoPaneeli.tsx'
 import Ikoni from './Ikoni.tsx'
 import Merkinta, { type Muokattava } from './Merkinta.tsx'
@@ -36,7 +36,10 @@ export default function Kalenteri({ onAvaaAuto }: { onAvaaAuto: (rekisterinumero
         classNames: ['h-muistiinpano'], extendedProps: { muistiinpano: m },
       })),
       ...huoltoajat.map((h) => ({
-        id: `h-${h.id}`, title: [h.rekisterinumero, h.asiakas, h.tyo].filter(Boolean).join(' · '), start: h.alku, end: h.loppu,
+        allDay: h.kokoPaiva,
+        id: `h-${h.id}`, title: [h.rekisterinumero, h.asiakas, h.tyo].filter(Boolean).join(' · '),
+        // Keikalle pelkät päivät, jolloin FullCalendar ei muunna niitä
+        start: h.kokoPaiva ? paivaKentta(new Date(h.alku)) : h.alku, end: h.kokoPaiva ? paivaKentta(new Date(h.loppu)) : h.loppu,
         classNames: ['h-huolto', `h-tila-${h.tila}`], extendedProps: { huolto: h },
       })),
     ]
@@ -50,10 +53,11 @@ export default function Kalenteri({ onAvaaAuto }: { onAvaaAuto: (rekisterinumero
     const { huolto, muistiinpano } = event.extendedProps as { huolto?: Huoltoaika; muistiinpano?: Muistiinpano }
     try {
       if (huolto) {
-        // Kellonajallista huoltoa ei voi raahata koko päivän riville
-        if (event.allDay || !event.start || !event.end) return revert()
+        // Kellonajallista huoltoa ei voi raahata koko päivän riville, mutta keikka saa kellonajan, kun sen raahaa tunneille
+        if (!event.start || (event.allDay && !huolto.kokoPaiva)) return revert()
+        const loppu = event.end ?? (event.allDay ? siirraPaivia(event.start, 1) : new Date(event.start.getTime() + 60 * 60 * 1000))
         const { id, luoja: _, ...data } = huolto
-        if (!(await tallennaHuolto({ ...data, alku: event.start.toISOString(), loppu: event.end.toISOString() }, id))) return revert()
+        if (!(await tallennaHuolto({ ...data, kokoPaiva: event.allDay, alku: event.start.toISOString(), loppu: loppu.toISOString() }, id))) return revert()
       } else if (muistiinpano) {
         if (!event.allDay) return revert()
         await api('PUT', `/muistiinpanot/${muistiinpano.id}`, { ...muistiinpano, paiva: event.startStr })
@@ -66,7 +70,7 @@ export default function Kalenteri({ onAvaaAuto }: { onAvaaAuto: (rekisterinumero
   }
 
   // Kuukausinäkymässä napautus ehdottaa aamun ensimmäistä aikaa
-  const uusi = (alku: Date, loppu?: Date) => setMuokattava({ tyyppi: 'uusi', alku, loppu: loppu ?? new Date(alku.getTime() + 60 * 60 * 1000) })
+  const uusi = (alku: Date, loppu?: Date, kokoPaiva = false) => setMuokattava({ tyyppi: 'uusi', alku, loppu: loppu ?? new Date(alku.getTime() + 60 * 60 * 1000), kokoPaiva })
   const klo8 = (pvm: Date) => { const d = new Date(pvm); d.setHours(8, 0, 0, 0); return d }
 
   return (
@@ -99,7 +103,7 @@ export default function Kalenteri({ onAvaaAuto }: { onAvaaAuto: (rekisterinumero
           dayMaxEvents={4}
           slotMinTime="06:00:00"
           slotMaxTime="22:00:00"
-          allDayText="Muistiot"
+          allDayText="Koko päivä"
           eventTimeFormat={{ hour: 'numeric', minute: '2-digit' }}
           eventDisplay="block"
           selectable
@@ -107,7 +111,8 @@ export default function Kalenteri({ onAvaaAuto }: { onAvaaAuto: (rekisterinumero
           longPressDelay={300}
           events={hae}
           eventSourceFailure={(err) => setVirhe(virheteksti(err))}
-          dateClick={(i) => uusi(i.allDay ? klo8(i.date) : i.date)}
+          // Viikon ja päivän ylärivin napautus ehdottaa keikkaa ilman kellonaikaa
+          dateClick={(i) => uusi(i.allDay ? klo8(i.date) : i.date, undefined, i.allDay && i.view.type.startsWith('timeGrid'))}
           select={(i) => {
             // Yhden ruudun valinta tulee jo dateClickinä
             if (!i.allDay && i.end.getTime() - i.start.getTime() > 30 * 60 * 1000) uusi(i.start, i.end)
@@ -121,7 +126,7 @@ export default function Kalenteri({ onAvaaAuto }: { onAvaaAuto: (rekisterinumero
           eventResize={siirretty}
           eventContent={({ event, view, timeText }) => {
             const { huolto } = event.extendedProps as { huolto?: Huoltoaika }
-            if (!huolto || !view.type.startsWith('timeGrid')) return true
+            if (!huolto || event.allDay || !view.type.startsWith('timeGrid')) return true
             return (
               <div className="h-tapahtuma">
                 <span>{timeText}</span>

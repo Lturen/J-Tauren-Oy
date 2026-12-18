@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { haeKalenteri, virheteksti, type Huoltoaika, type KalenteriVastaus, type Muistiinpano } from './api.ts'
-import { TILAT, paivaKentta } from './apu.ts'
+import { TILAT, paivaKentta, siirraPaivia as siirra } from './apu.ts'
 import Ikoni from './Ikoni.tsx'
 import type { Muokattava } from './Merkinta.tsx'
 import { useMuuttui } from './tapahtumat.ts'
 
 type Props = { paiva: Date; versio: number; onPaiva: (d: Date) => void; onAvaa: (m: Muokattava) => void }
 
-const siirra = (d: Date, paivia: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + paivia)
 const maanantai = (d: Date) => siirra(d, -((d.getDay() + 6) % 7))
 const sama = (a: Date, b: Date) => paivaKentta(a) === paivaKentta(b)
 const muoto = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('fi-FI', o)
@@ -41,13 +40,14 @@ export default function Paivalista({ paiva, versio, onPaiva, onAvaa }: Props) {
   }, [])
 
   const huollot = (d: Date) => (tiedot?.huoltoajat ?? []).filter((h) => new Date(h.alku) < siirra(d, 1) && new Date(h.loppu) > d)
+    .sort((a, b) => Number(b.kokoPaiva) - Number(a.kokoPaiva)) // keikat ilman kellonaikaa ensin
   const muistiot = (d: Date) => (tiedot?.muistiinpanot ?? []).filter((m) => m.paiva === paivaKentta(d))
 
   const su = siirra(ma, 6)
   const seuraava = siirra(paiva, 1)
   const tanaan = sama(paiva, nyt)
   const paivanHuollot = huollot(paiva)
-  const viivanPaikka = tanaan ? paivanHuollot.findIndex((h) => new Date(h.alku) > nyt) : -1
+  const viivanPaikka = tanaan ? paivanHuollot.findIndex((h) => !h.kokoPaiva && new Date(h.alku) > nyt) : -1
   const viiva = (
     <div className="h-nyt" key="nyt"><i /><span>{klo(nyt)}</span><b /></div>
   )
@@ -81,7 +81,7 @@ export default function Paivalista({ paiva, versio, onPaiva, onAvaa }: Props) {
         </div>
         {muistiot(paiva).map((m) => <Muistio key={m.id} m={m} onAvaa={onAvaa} />)}
         {paivanHuollot.map((h, i) => [i === viivanPaikka && viiva, <Huolto key={h.id} h={h} onAvaa={onAvaa} />])}
-        {tanaan && viivanPaikka === -1 && paivanHuollot.length > 0 && viiva}
+        {tanaan && viivanPaikka === -1 && paivanHuollot.some((h) => !h.kokoPaiva) && viiva}
         {tiedot && !paivanHuollot.length && <p>Ei varauksia.</p>}
         {!tiedot && !virhe && <p>Ladataan…</p>}
         {(huollot(seuraava).length > 0 || muistiot(seuraava).length > 0) && (
@@ -106,10 +106,15 @@ function Muistio({ m, onAvaa }: { m: Muistiinpano; onAvaa: Props['onAvaa'] }) {
 
 function Huolto({ h, onAvaa }: { h: Huoltoaika; onAvaa: Props['onAvaa'] }) {
   const [alku, loppu] = [new Date(h.alku), new Date(h.loppu)]
-  const pvm = (d: Date) => (sama(alku, loppu) ? '' : `${muoto(d, { day: 'numeric', month: 'numeric' })} `)
+  const lyhyt = (d: Date) => muoto(d, { day: 'numeric', month: 'numeric' })
+  const pvm = (d: Date) => (sama(alku, loppu) ? '' : `${lyhyt(d)} `)
+  const viimeinen = siirra(loppu, -1)
+  const aika = h.kokoPaiva
+    ? `Ei kellonaikaa${sama(alku, viimeinen) ? '' : ` ${lyhyt(alku)}–${lyhyt(viimeinen)}`}`
+    : `${pvm(alku)}${klo(alku)}–${pvm(loppu)}${klo(loppu)}`
   return (
     <button type="button" className={`h-kortti h-tila-${h.tila}`} onClick={() => onAvaa({ tyyppi: 'huolto', huolto: h })}>
-      <span className="h-kortti-yla"><span>{pvm(alku)}{klo(alku)}–{pvm(loppu)}{klo(loppu)}</span><span>{TILAT[h.tila]}</span></span>
+      <span className="h-kortti-yla"><span>{aika}</span><span>{TILAT[h.tila]}</span></span>
       <strong>{[h.rekisterinumero, h.tyo].filter(Boolean).join(' · ')}</strong>
       <span className="h-himmea">{[h.asiakas, h.puhelin].filter(Boolean).join(' · ')}</span>
     </button>
