@@ -22,11 +22,7 @@ export default function Etusivu() {
             <p>Moderni diagnostiikkalaitteisto ja laadukkaat varaosat takaavat, että saat autollesi kerralla oikean korjauksen ilman ylimääräisiä kuluja tai viivytyksiä. Palvelemme joustavasti myös viikonloppuisin.</p>
             <Link to="/yksityinen/ajoneuvohuolto" className="btn" style={{ marginTop: 8 }}>Tutustu palveluihin</Link>
           </div>
-          <img
-            src={img('logo.png')}
-            alt="J Taurén Oy logo"
-            style={{ width: '100%', maxWidth: 340, margin: '0 auto', display: 'block', boxShadow: 'none' }}
-          />
+          <img src={img('savukonetesti.jpg')} alt="Savukone ja vikakoodinlukija auton moottoritilan päällä" style={shot} />
         </div>
       </section>
 

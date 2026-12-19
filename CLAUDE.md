@@ -20,7 +20,7 @@ Vite + React + React Router. Punainen teema.
 - Punainen teema: luokka `.theme-red` Layoutin ympärillä, värit CSS-muuttujina tiedostossa `src/react.css`. `src/style.css` on kopio vanhasta `style.css`:stä (muokkaa tarvittaessa erikseen).
 - Kuvat: `react-app/public/img/` (kopioita; isot alkuperäiset pakattu: `asentaja-vantaa.jpg`, `hitsaustyot-vantaa.jpg`).
 - `/hallinta` (kirjautuminen ja kalenteri) ja `/tietosuoja` (seloste, yhteinen molemmille asiakastyypeille). Linkit niihin ovat alatunnisteissa (valintasivu ja yksityispuoli; yrityspuolella vain tietosuoja). Hallinta-linkki näkyy vain, kun `API_URL` on asetettu.
-- Etusivun osiot vaihtelevat taustaa ja kuvan puolta: logo (asentajakuva poistettu käytöstä käyttäjän pyynnöstä, tiedosto tallessa) → hitsaustyöt (mainostaa hitsausosaamista) → venehuolto → tiepalvelu → CTA.
+- Etusivun osiot vaihtelevat taustaa ja kuvan puolta: savukonetesti (`savukonetesti.jpg`, auton VIN ja laitteen sarjanumero peitetty; älä julkaise alkuperäistä `Savukonetesti.jpeg`-kuvaa) → hitsaustyöt (mainostaa hitsausosaamista) → venehuolto → tiepalvelu → CTA.
 - Vanhat osoitteet ohjataan (`App.jsx`): `/index.html` → `/`; `/ajoneuvohuolto`, `/veneidenhuolto`, `/tiepalvelu`, `/yhteystiedot`, `/aukioloajat` → `/yritys/...`; tuntemattomat → `/`. Syy: käyntikortin QR-koodi osoittaa `index.html`:ään.
 - Kehityksessä `vite.config.js`:n `legacySite`-plugin tarjoilee vanhan sivuston juuresta, jotta Yritysasiakas-linkki toimii.
 
@@ -65,7 +65,7 @@ Push `main`iin: testit → sivusto GitHub Pagesiin ja API palvelimelle. Push `de
 - Julkaisuun (`main`) kysytään aina lupa. Ohjeet yksinkertaisesti ja vaihe kerrallaan, suomeksi.
 
 ## Tila (18.12.2026)
-Autorekisteri, liitteet, ilmoitukset ja hallinnan uusi ulkoasu on pushattu `main`iin. Keikka ilman kellonaikaa on valmiina `developer`issa ja odottaa käyttäjän julkaisua. Muu yllä oleva on julkaistu.
+Autorekisteri, liitteet, ilmoitukset ja hallinnan uusi ulkoasu on pushattu `main`iin. Keikka ilman kellonaikaa on pushattu `main`iin. Etusivun värirajan korjaus (puhelin) ja savukonekuva ovat `developer`issa ja odottavat julkaisua. Muu yllä oleva on julkaistu.
 
 ### Avoinna
 - Tietosuojaseloste (`react-app/src/pages/Tietosuoja.jsx`, Clauden kirjoittama): säilytysajat (yhteydenotot 2 v, kalenteri 3 v) ovat ehdotuksia eikä poisto ole automaattinen. Formspreen siirtoperuste EU:n ulkopuolelle on varmistamatta, samoin yrityksen muut palvelut (esim. laskutus) ja Hetznerin DPA.
