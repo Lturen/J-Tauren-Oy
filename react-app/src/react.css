@@ -38,7 +38,7 @@
 .valinta-card.yritys strong { color: #1b3a6b; }
 .valinta-card.yritys:hover { box-shadow: 0 8px 28px rgba(0,0,0,.35); border-bottom: 5px solid #2563b0; }
 @media (max-width: 600px) {
-    .valinta { background: linear-gradient(180deg, #7f1d1d 0%, #7f1d1d 50%, #1b3a6b 50%, #1b3a6b 100%); }
+    .valinta { background: #1b3a6b; }
 }
 
 /* Valintasivun kuvat */
@@ -60,3 +60,13 @@
 .tietosuoja .paivitetty { color: #4b5563; font-size: .8rem; }
 .valinta-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 22px; padding: 10px 16px; background: rgba(0,0,0,.45); color: #fff; font-size: .82rem; }
 .valinta-footer span, .valinta-footer a { padding: 6px 0; color: #fff; }
+
+/* Puhelin: punaisen ja sinisen raja kulkee aina korttien välissä */
+@media (max-width: 600px) {
+    .valinta { position: relative; isolation: isolate; overflow: hidden; }
+    .valinta-main { padding: 24px; }
+    .valinta-main p { margin-bottom: 20px; }
+    .valinta-cards { position: relative; grid-auto-rows: 1fr; }
+    .valinta-cards::before { content: ''; position: absolute; z-index: -1; left: -100vw; right: -100vw; bottom: 50%; height: 200vh; background: #7f1d1d; }
+    .valinta-card { padding: 20px; }
+}
